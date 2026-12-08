@@ -1,0 +1,48 @@
+{
+  "name": "metayb",
+  "version": "0.1.0",
+  "description": "Metayb engineering standards AI kit: spec-first TDD commands, self-review checks and edit guards.",
+  "author": "Metayb Standards Group",
+  "rules": "guidelines/AGENTS.md",
+  "commands": {
+    "source": "harness/commands",
+    "list": [
+      "write-api-spec",
+      "new-module",
+      "write-boundary-tests",
+      "sync-spec",
+      "standards-check",
+      "security-review",
+      "vapt-check",
+      "pr-description"
+    ]
+  },
+  "guards": {
+    "source": "guardrails/guards",
+    "files": ["block-secrets.mjs", "protect-files.mjs", "lib/guard-io.mjs", "lib/protected.mjs", "lib/secrets.mjs"],
+    "hooks": ["block-secrets.mjs", "protect-files.mjs"]
+  },
+  "marketplace": {
+    "name": "metayb-standards",
+    "description": "Metayb engineering standards for AI coding tools.",
+    "owner": "Metayb Standards Group",
+    "repo": "metayb/metayb-engineering-standards"
+  },
+  "templates": {
+    "node-nestjs": {
+      "copy": {
+        "AGENTS.md": "guidelines/AGENTS.md",
+        "REVIEW.md": "guidelines/REVIEW.md",
+        "lefthook.yml": "guardrails/hooks/lefthook.yml",
+        "eslint.config.mjs": "guardrails/lint/node-nestjs/eslint.config.mjs",
+        ".dependency-cruiser.js": "guardrails/arch/node-nestjs/.dependency-cruiser.js",
+        "zap/rules.tsv": "guardrails/zap/rules.tsv",
+        ".prettierrc": "coding-standards/format/node-nestjs/.prettierrc",
+        "jest.config.ts": "coding-standards/testing-config/node-nestjs/jest.config.ts",
+        "commitlint.config.js": "coding-standards/commitlint/commitlint.config.js",
+        ".github/pull_request_template.md": "coding-standards/pr-template/pull_request_template.md",
+        ".github/CODEOWNERS": "governance/CODEOWNERS.tpl"
+      }
+    }
+  }
+}

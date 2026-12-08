@@ -1,0 +1,8 @@
+{
+  "name": "metayb",
+  "version": "0.1.0",
+  "description": "Metayb engineering standards AI kit: spec-first TDD commands, self-review checks and edit guards.",
+  "author": {
+    "name": "Metayb Standards Group"
+  }
+}

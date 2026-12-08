@@ -1,0 +1,4 @@
+# Same line endings on Windows and macOS: the build compares bytes.
+* text=auto eol=lf
+*.png binary
+*.jpg binary

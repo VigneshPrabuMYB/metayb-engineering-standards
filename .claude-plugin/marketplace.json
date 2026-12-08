@@ -1,0 +1,14 @@
+{
+  "name": "metayb-standards",
+  "description": "Metayb engineering standards for AI coding tools.",
+  "owner": {
+    "name": "Metayb Standards Group"
+  },
+  "plugins": [
+    {
+      "name": "metayb",
+      "source": "./harness/build/dist/claude",
+      "description": "Metayb engineering standards AI kit: spec-first TDD commands, self-review checks and edit guards."
+    }
+  ]
+}

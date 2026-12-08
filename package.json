@@ -1,0 +1,14 @@
+{
+  "name": "metayb-engineering-standards",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Metayb engineering standards: guidelines, guardrails, harness, coding standards and governance for new projects.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node harness/build/assemble.mjs",
+    "check": "node harness/build/assemble.mjs --check",
+    "test": "node --test \"guardrails/guards/test/*.test.mjs\" \"harness/build/test/*.test.mjs\""
+  }
+}

@@ -1,0 +1,2 @@
+# Lefthook config: pre-commit (Gitleaks, lint+format staged, banned files, 5 MB), commit-msg (commitlint), pre-push (branch name, full lint, arch, tests, dependency audit, licence check).
+# TODO(M2): write this file.

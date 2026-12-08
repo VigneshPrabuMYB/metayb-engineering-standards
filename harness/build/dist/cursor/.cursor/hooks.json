@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "command": "node .metayb/ai-kit/guards/block-secrets.mjs --tool=cursor",
+        "matcher": "Write",
+        "timeout": 30,
+        "failClosed": true
+      },
+      {
+        "command": "node .metayb/ai-kit/guards/protect-files.mjs --tool=cursor",
+        "matcher": "Write",
+        "timeout": 30,
+        "failClosed": true
+      },
+      {
+        "command": "node .metayb/ai-kit/guards/protect-files.mjs --tool=cursor",
+        "matcher": "Delete",
+        "timeout": 30,
+        "failClosed": true
+      }
+    ]
+  }
+}
