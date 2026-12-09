@@ -7,48 +7,62 @@
 | Path | What it does |
 |---|---|
 | `hooks/lefthook.yml` | All local Git hooks, run by **Lefthook** (one binary, any stack) |
+| `checks/` | Node scripts the hooks and `npm run verify` call (branch name, staged files, Gitleaks wrapper, pinned versions, audit, licences, pending tests, the verify runner). Copied into each project as `.metayb/checks/`; tests in `checks/test/` |
 | `guards/block-secrets.mjs` | AI guard: refuses edits that add secrets or touch `.env` |
-| `guards/protect-files.mjs` | AI guard: AI may not edit lockfiles, `.github/`, guardrail configs, AI-tool settings (`.claude/`, `.cursor/`, `.codex/`, `.agents/`, `.metayb/`), `AGENTS.md`/`CLAUDE.md`/`REVIEW.md` or CODEOWNERS without the developer. Claude Code asks; Cursor and Codex deny (no enforced "ask") |
+| `guards/protect-files.mjs` | AI guard: AI may not edit lockfiles, `.github/`, guardrail configs, AI-tool settings (`.claude/`, `.cursor/`, `.codex/`, `.agents/`, `.metayb/`), `AGENTS.md`/`CLAUDE.md`/`REVIEW.md` without the developer. Claude Code asks; Cursor and Codex deny (no enforced "ask") |
 | `guards/lib/` | Shared guard code: hook input for all three tools, secret patterns, protected paths |
 | `guards/test/` | `node:test` tests for both guards in Claude, Cursor and Codex input shapes (`npm test`) |
 | `lint/<stack>/` | Banned imports + no lint-disable for security/architecture rules |
 | `arch/<stack>/` | Architecture rules (dependency-cruiser for node-nestjs) |
-| `dependencies/<stack>/` + `licences.yml` | Dependency audit, pinned versions, licence allow/block list |
+| `dependencies/<stack>/` + `licences.yml` | Dependency audit, pinned versions, licence allow-list (production dependencies only) |
 | `secure-defaults/<stack>/` | Starter code for `src/core/security`: headers, cookies, CORS, rate and request limits, CSRF, generic errors |
 | `test-auth/` | Local fake OIDC/JWT token issuer + seeded test users, for boundary tests and the ZAP scan |
 | `zap/` | Local ZAP scan rules (`rules.tsv`) and `npm run scan` |
 
 ## Decisions
 
-### Hooks: Lefthook, split fast / slow
+### Hooks: Lefthook (fast), full check in `npm run verify`
 
 ```
 pre-commit   (seconds, staged files only)
-  • Gitleaks: no secrets
-  • lint + format staged files (incl. banned imports, no lint-disable)
-  • block .env, build output, files over 5 MB
+  • Gitleaks: no secrets (fails if Gitleaks is not installed)
+  • block .env, build output, generated code, node_modules, files over 5 MB
+  • format staged files (Prettier, re-staged) + lint them (banned imports, no lint-disable, no skipped/focused tests)
 
 commit-msg
   • commitlint: Conventional Commit that describes the actual work (no vague messages)
 
-pre-push     (a minute or two)
-  • branch name: feature/<TICKET>-<slug>, fix/<TICKET>-<slug>, chore/<slug>
-  • full lint + architecture rules
-  • unit + boundary tests
-  • dependency audit: high/critical fail; lockfile present; exact pinned versions
-  • licence check: blocked licences fail
+pre-push     (target ≤ 60 s, no Docker; the jobs run in parallel)
+  • branch name: feature|fix|spec/<TICKET>-<slug>, chore/<slug>, main, develop, release/<version>
+    (<TICKET> must match ticket_pattern in .metayb.yml; fails until the project sets it)
+  • full lint (cached) + architecture rules
+  • unit tests (npm run test:unit)
 
 manual, before opening a PR
-  • npm run scan   (ZAP, see below)
+  • npm run verify (needs docker compose up)
+      type check, lint, architecture, formatting
+      all tests incl. app-level and per-operation boundary tests and db-schema on PostgreSQL
+      coverage ≥ 80%; no pending (it.todo) tests
+      dependency audit: high/critical fail; lockfile present; exact pinned versions (incl. overrides)
+      licences: production dependencies on the allow-list or excepted
+      → prints a PASS/FAIL summary to paste into the PR
+  • npm run scan   (ZAP, see below; optional in lite tier)
 ```
 
-Hooks can be skipped with `--no-verify`; that is why the PR template asks for them and the pod lead checks. CI repeats checks only if DevOps decides so.
+A slow, Docker-dependent `pre-push` gets skipped, so it stays fast. `npm run verify` is a local command; DevOps may call it from CI, but this repo writes no CI workflow.
+
+Hooks can be skipped with `--no-verify`; that is why the PR template asks for the `verify` result and the pod lead checks. CI repeats checks only if DevOps decides so.
 
 ### Extra guardrails
-- **Dependency audit:** `npm audit` at high/critical fails pre-push; lockfile required; exact versions only.
-- **No lint-disable:** `eslint-disable` / `@ts-ignore` for security or architecture rules is blocked, unless the line is listed in the project's exceptions log.
-- **AI edit guards:** AI tools may not change lockfiles, `.github/`, guardrail configs, AI-tool settings or CODEOWNERS unless the developer confirms. An AI tool must never be able to switch off its own guards.
-- **Licence check:** dependencies with blocked licences (e.g. GPL/AGPL for client work) fail pre-push. List in `dependencies/licences.yml`.
+- **Dependency audit:** `npm audit` at high/critical fails `npm run verify`; lockfile required; exact versions only.
+- **No lint-disable:** `eslint-disable` for security, architecture and size rules is blocked; blanket `eslint-disable` (no rule named) is blocked. The exceptions log that will allow approved lines comes in M3 (decided 2026-12-09).
+- **AI edit guards:** AI tools may not change lockfiles, `.github/`, guardrail configs, AI-tool settings unless the developer confirms. An AI tool must never be able to switch off its own guards. **Frozen at M1 scope** (bug fixes only): writes through shell commands bypass them anyway, so Gitleaks in `pre-commit` is the primary secret net and the guards are an early warning. Empty or invalid hook input is allowed (decided).
+- **Licence check:** an **allow-list** (`dependencies/licences.yml`), checked for **production dependencies only**. Anything else needs an entry with a reason in the project's `.metayb/licence-exceptions.yml` (decided 2026-12-09). Details: `dependencies/node-nestjs/README.md`.
+
+### Setup facts
+- **Gitleaks** is installed by each developer (`winget install Gitleaks.Gitleaks` / `brew install gitleaks`, 8.19 or newer). `pre-commit` fails without it (decided 2026-12-09). Gitleaks is in maintenance mode; Betterleaks is its successor, to be reviewed later.
+- **Lefthook installs itself** on `npm install` (its postinstall runs `lefthook install`). In this standards repo, install the template's packages with `LEFTHOOK=0` so no hooks land in this repo's `.git/hooks`; `checks/test/repo-safety.test.mjs` fails if they do.
+- **Line endings:** the template ships `.gitattributes` (`* text=auto eol=lf`) so Prettier and the hooks see LF on Windows too.
 
 ### Template default auth and database
 The template must run its own tests and scans, so it ships a working default that each project can replace:

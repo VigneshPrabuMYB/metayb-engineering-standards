@@ -1,33 +1,31 @@
 ---
 name: write-api-spec
-description: Interview the developer and draft the APPLICATION.md entry for a new or changed API, with status draft, ready for a spec PR. Use before building any API that has no approved entry.
+description: Interview the developer and draft the APPLICATION.md entries for a feature's new or changed API operations, with status draft, ready for one spec PR per feature. Use before building any API that has no approved entry.
 ---
 
-# write-api-spec · Draft the API spec
+# write-api-spec · Draft the feature's API spec
 
-**Step:** Specify. **Output:** a new or updated entry in `APPLICATION.md` with `status: draft`.
+**Step:** Specify. **Output:** new or updated entries in `APPLICATION.md` with `status: draft`, one per operation of the feature.
 
 ## Do
 
-1. Read `APPLICATION.md` (path in `.metayb.yml` → `api_spec`) and `REVIEW.md`. Check whether an entry for this API already exists.
-2. Ask the developer, one short group at a time, until every field is answered with **concrete values** (numbers, role names, field names), not adjectives:
-   - Method, path (`/v1/...`), one-line purpose, `id` (`<feature>.<action>`)
-   - **auth:** which roles may call it; is it public? If public, why?
+1. Read `.metayb.yml` (`tier`, `api_spec`), `APPLICATION.md` and `REVIEW.md`. Check which entries for this feature already exist.
+2. Agree the list of operations for the feature (method, path `/v1/...`, one-line purpose, `id` `<feature>.<action>`). Draft them together: they go in **one spec PR**.
+3. For each operation, ask the developer, one short group at a time, until every field has **concrete values** (numbers, role names, field names), not adjectives:
+   - **App defaults:** does it differ from the app default for login (public route?), limits (its own rate limit or body size?), errors (its own error codes?) or abuse (e.g. brute force)? Each difference gets its tag (`auth`, `limits`, `errors`, `abuse`) and a line saying how. No difference → "No differences".
    - **data-owner:** who may read or change the record?
    - **roles:** which role may do which action?
    - **inputs:** every field: type, required, length/range, format; which fields are read-only
-   - **limits:** rate limit, max body size, page size
    - **edge-cases:** empty, missing, duplicate, oversized, not found, not yours, repeated, concurrent
-   - **abuse:** confirm "not found" = "not yours"; any brute-force risk?
-   - **errors:** status codes and `code` values
    - **response:** fields returned; fields withheld
    - When relevant: **db-schema** (tables, fields read/written, constraints, transactions, migrations), **integrations**, **uploads**, **audit**, **pii**. If one does not apply, get a one-line reason.
-3. Write the entry in the exact format of `APPLICATION-MD.md`:
+   - **Lite tier:** only `data-owner` and `inputs` are required; offer the others as recommended.
+4. Write each entry in the exact format of `APPLICATION-MD.md`:
    - YAML block with `id`, `status: draft`, `boundaries`, `spec_pr: TODO`, `tests: src/modules/<feature>/test/<id>.boundary.spec.ts`, `approved_by: TODO`, `approved_on: TODO`
-   - Human-readable fields below it
-4. Tell the developer:
-   - Create a branch `spec/<TICKET>-<slug>` containing **only** this `APPLICATION.md` change and open a spec PR for the pod lead.
-   - Coding may continue on the feature branch in **draft mode**; the code PR cannot merge until the spec PR is merged.
+   - Human-readable fields below it, starting with **App defaults**
+5. Tell the developer the next step:
+   - **Standard tier:** create a branch `spec/<TICKET>-<slug>` containing **only** these `APPLICATION.md` changes and open **one spec PR** for the feature. Coding may continue on the feature branch in **draft mode**; the code PR cannot merge until the spec PR is merged.
+   - **Lite tier:** the entries go in the code PR; the pod lead approves them there.
 
 ## Don't
 
@@ -37,4 +35,4 @@ description: Interview the developer and draft the APPLICATION.md entry for a ne
 
 ## Finish with
 
-A list of: the entry `id`, open `TODO(ask)` items, and the next step (`new-module --draft` while the spec PR is open, or `new-module` once approved).
+A list of: the entry `id`s, open `TODO(ask)` items, and the next step (`new-module --draft` while the spec PR is open, `new-module` once approved or in a lite project).

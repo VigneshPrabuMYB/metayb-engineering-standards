@@ -1,2 +1,6 @@
-# Prettier config.
-# TODO(M2): write this file.
+{
+  "singleQuote": true,
+  "printWidth": 120,
+  "trailingComma": "all",
+  "semi": true
+}

@@ -1,6 +1,6 @@
 ---
 name: pr-description
-description: Fill the PR template from the branch diff, the APPLICATION.md entries touched, the spec PR link and the review report summaries, ready to paste into the GitHub PR.
+description: Fill the PR template from the branch diff, the APPLICATION.md entries touched, the spec PR link, the test commit SHA, the verify result and the pre-pr-review report, ready to paste into the GitHub PR.
 ---
 
 # pr-description · Fill the PR template
@@ -9,17 +9,19 @@ description: Fill the PR template from the branch diff, the APPLICATION.md entri
 
 ## Do
 
-1. Read `.github/pull_request_template.md`, the diff against the base branch, and the commits.
+1. Read `.metayb.yml` (`tier`), `.github/pull_request_template.md`, the diff against the base branch, and the commits (`git log <base>..HEAD --oneline`).
 2. Find the `APPLICATION.md` entries touched and their `spec_pr` links.
-3. Read the reports in `reports/review/` (`sync-spec`, `standards-check`, `security-review`, `vapt-check`) and `reports/zap/` if present. Note any that are missing or out of date (older than the last commit).
-4. Fill every section of the template:
+3. Find the `test:` commit that added the failing boundary tests and check it comes **before** the implementation commits. Record its SHA.
+4. Read `reports/review/pre-pr-review.md`, `reports/coverage/` (from `npm run verify`) and `reports/zap/` if present. Note any that are missing, partial (`Result: PARTIAL`) or older than the last commit.
+5. Fill every section of the template:
    - **Ticket:** from the branch name / commit footers
    - **What and why:** 2–5 lines in plain language
-   - **APIs and spec:** each API id, its spec PR link and status (must be merged)
-   - **Boundaries:** per API, the boundaries covered by tests
-   - **Checks run:** lint, arch, tests + coverage, ZAP scan, and one line per review report with its result
+   - **APIs and spec:** each API id, its spec PR link and status (standard tier: must be merged; lite tier: entries are in this PR)
+   - **Test-first evidence:** the `test:` commit SHA and subject. It stays in the PR body so the evidence survives a squash merge
+   - **Boundaries:** per API, the boundaries covered by tests; app-level tests changed, if any
+   - **Checks run:** `npm run verify` (tests, coverage %, audit, licence), `pre-pr-review` result per section, ZAP scan (lite: say if skipped)
    - **Lead checklist:** leave the boxes for the pod lead; tick only what the developer can truthfully claim and say which
-5. Show the finished description. List anything missing (e.g. "vapt-check not run", "spec PR not merged").
+6. Show the finished description. List anything missing (e.g. "verify not run", "pre-pr-review partial", "spec PR not merged", "no test: commit before the code").
 
 ## Don't
 

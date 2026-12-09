@@ -52,7 +52,7 @@ Every Metayb API looks the same, so clients, testers and reviewers know what to 
 |---|---|
 | 200 / 201 / 202 / 204 | Success, as above |
 | 400 | Invalid input (validation) |
-| 401 | Not logged in, or token invalid/expired |
+| 401 | Not logged in, or token invalid/expired. Also any unknown route without a valid login |
 | 403 | Logged in but role not allowed (when revealing existence is acceptable) |
 | 404 | Not found **or not yours** (same response) |
 | 409 | Conflict (duplicate, version mismatch) |
@@ -86,4 +86,4 @@ All errors use one shape, produced only by the global handler in `core/errors` (
 ## Documentation
 
 - Every endpoint appears in the generated OpenAPI spec (NestJS decorators). The spec is generated from code, not written by hand.
-- The OpenAPI spec and `APPLICATION.md` must agree; `sync-spec` reports drift.
+- The OpenAPI spec and `APPLICATION.md` must agree; `pre-pr-review spec` reports drift.

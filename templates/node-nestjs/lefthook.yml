@@ -1,2 +1,41 @@
-# Lefthook config: pre-commit (Gitleaks, lint+format staged, banned files, 5 MB), commit-msg (commitlint), pre-push (branch name, full lint, arch, tests, dependency audit, licence check).
-# TODO(M2): write this file.
+# Metayb Git hooks (guardrails/README.md, PLAN R5). Assembled from the standards; do not edit.
+# Installed by `npm install` (the lefthook package). Run one by hand: npx lefthook run pre-push
+#
+#   pre-commit  seconds, staged files only: secrets (Gitleaks), banned files, format, lint
+#   commit-msg  Conventional Commit that describes the actual work
+#   pre-push    target <= 60 s, no Docker: branch name, lint, architecture, unit tests
+#
+# Full tests, coverage, audit and licences run in `npm run verify` before a PR.
+# Skipping hooks (--no-verify) is not allowed (AGENTS.md rule 7); verify is the evidence.
+
+pre-commit:
+  jobs:
+    - name: secrets
+      run: node .metayb/checks/check-secrets.mjs
+    - name: banned files
+      run: node .metayb/checks/check-staged.mjs
+    - name: format
+      glob: '*.{ts,js,mjs,cjs,json,md,yml,yaml}'
+      run: npx prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+    - name: lint
+      glob: '*.{ts,js,mjs,cjs}'
+      run: npx eslint --max-warnings=0 --no-warn-ignored --cache --cache-location node_modules/.cache/eslint/ {staged_files}
+
+commit-msg:
+  jobs:
+    - name: commit message
+      run: npx commitlint --edit {1}
+
+# The four checks run in parallel: the slowest (unit tests) sets the time, not the sum (R5: <= 60 s).
+pre-push:
+  parallel: true
+  jobs:
+    - name: branch name
+      run: node .metayb/checks/check-branch.mjs
+    - name: lint
+      run: npm run --silent lint
+    - name: architecture
+      run: npm run --silent arch
+    - name: unit tests
+      run: npm run --silent test:unit

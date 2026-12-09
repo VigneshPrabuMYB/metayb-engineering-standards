@@ -1,15 +1,16 @@
 # REVIEW.md · What failure looks like here
 
 <!-- Template. Copied into every project as REVIEW.md. Pod leads and code owners fill in and grow the
-     project-specific sections. AI review commands (standards-check, security-review, vapt-check) read it. -->
+     project-specific sections. The AI review command (pre-pr-review) reads it. -->
 
 This file tells reviewers, human and AI, what a bad change looks like in this project. Keep it short and concrete. When a VAPT finding or a bug escapes review, add a line here.
 
 ## Always a blocker
 
 - An API without an approved `APPLICATION.md` entry, or a code PR merged before its spec PR
-- A boundary in the entry without a real test, or tests added after the code
-- Any data read or change without `authorize(user, action, resource)`
+- A boundary in the entry without a real test, or no `test:` commit before the code
+- A change to an app default (login, limits, error format) without updating the app-level tests in `test/app/`
+- A non-public route without `@Action()` and a policy row, or a query on owned data without the caller's `Scope` (`AUTHORIZATION.md`)
 - "Not yours" answered differently from "not found"
 - A route that works without login and isn't marked and justified as public
 - Auth, env, HTTP, database or header/cookie code outside `src/core/`
@@ -34,8 +35,8 @@ This file tells reviewers, human and AI, what a bad change looks like in this pr
 
 | Area | Path | What failure looks like | Extra reviewer |
 |---|---|---|---|
-| Authentication | `src/core/auth/**` | <!-- e.g. token accepted without audience check --> | 2nd pod lead |
-| Security defaults | `src/core/security/**` | <!-- e.g. CSP relaxed, CORS origin added without exception --> | 2nd pod lead |
+| Authentication | `src/core/auth/**` | <!-- e.g. token accepted without audience check --> | Standards-group member |
+| Security defaults | `src/core/security/**` | <!-- e.g. CSP relaxed, CORS origin added without exception --> | Standards-group member (via exception) |
 | <!-- e.g. Payments --> | <!-- src/modules/payments/** --> | <!-- e.g. amount taken from client input --> | <!-- --> |
 
 ## Project-specific: known pitfalls
@@ -46,4 +47,4 @@ This file tells reviewers, human and AI, what a bad change looks like in this pr
 
 ## How AI review commands use this file
 
-`standards-check`, `security-review` and `vapt-check` read this file and report every match as a finding with `file:line`. They never approve a PR.
+`pre-pr-review` reads this file and reports every match as a finding with `file:line` in `reports/review/pre-pr-review.md`. It never approves a PR.

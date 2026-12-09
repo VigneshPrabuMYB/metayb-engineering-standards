@@ -18,16 +18,15 @@
 
 | # | Command | Step | Output |
 |---|---|---|---|
-| 1 | `write-api-spec` | Specify | Drafts the `APPLICATION.md` entry (`status: draft`), opens the spec PR |
+| 1 | `write-api-spec` | Specify | Drafts the feature's `APPLICATION.md` entries (`status: draft`) for one spec PR |
 | 2 | `new-module` | Generate | Runs the generator: module + pending tagged tests |
-| 3 | `write-boundary-tests` | Red | Turns pending tests into real failing tests from the entry |
-| 4 | `sync-spec` | Check | Lists where code and `APPLICATION.md` disagree |
-| 5 | `standards-check` | Self-review | Structure, `core/` use, coding standards |
-| 6 | `security-review` | Self-review | Injection, auth bypass, data exposure, misuse of `core/` |
-| 7 | `vapt-check` | Self-review / lead sign-off | Each API against its entry and common VAPT findings |
-| 8 | `pr-description` | PR | Fills the PR template from the diff, entries, spec PR link and report summaries |
+| 3 | `write-boundary-tests` | Red | Turns pending tests into real failing tests from the entry; `test:` commit |
+| 4 | `pre-pr-review` | Self-review / lead sign-off | One review in four sections: spec drift, standards, security, VAPT checklist. `pre-pr-review <section>` runs one section while coding |
+| 5 | `pr-description` | PR | Fills the PR template: entries, spec PR link, `test:` commit SHA, `verify` result, review summary |
 
-**Check output:** commands 4–7 write `reports/review/<command>.md` (table: rule, pass/fail, `file:line`, fix). The developer pastes the summary into the PR (`pr-description` does it); the pod lead reads the reports at sign-off. `reports/` is git-ignored.
+**Check output:** `pre-pr-review` writes one report, `reports/review/pre-pr-review.md` (a table per section: finding, `file:line`, fix; one result per section and overall). `pr-description` puts the summary in the PR; the pod lead reads the report at sign-off. `reports/` is git-ignored. Lite tier: `pre-pr-review` is optional.
+
+The four separate review commands of M1 (`sync-spec`, `standards-check`, `security-review`, `vapt-check`) were merged into `pre-pr-review` (PLAN R3): four overlapping reports per PR got skimmed.
 
 ## Decisions
 

@@ -70,8 +70,28 @@ test('every hook points at a guard script that is shipped', () => {
 
 test('template copies match their pillar sources byte for byte', () => {
   for (const [to, from] of Object.entries(kit.templates['node-nestjs'].copy)) {
-    assert.equal(byPath.get(`templates/node-nestjs/${to}`), src(from), to);
+    if (!to.endsWith('/')) {
+      assert.equal(byPath.get(`templates/node-nestjs/${to}`), src(from), to);
+      continue;
+    }
+    // Folder copy: every copied file matches its source; repo-only *.test.mjs files are not copied.
+    const copied = [...byPath.keys()].filter((p) => p.startsWith(`templates/node-nestjs/${to}`));
+    assert.ok(copied.length > 0, `${to} copied nothing`);
+    for (const dest of copied) {
+      assert.doesNotMatch(dest, /\.test\.mjs$/);
+      assert.equal(byPath.get(dest), src(from + dest.slice(`templates/node-nestjs/${to}`.length)), dest);
+    }
   }
   assert.equal(byPath.get('templates/node-nestjs/AGENTS.md'), src('guidelines/AGENTS.md'));
   assert.match(byPath.get('templates/node-nestjs/CLAUDE.md'), /^@AGENTS\.md$/m);
+});
+
+test('every command file is in kit.json and the merged review commands are gone (PLAN R3)', async () => {
+  const { readdirSync } = await import('node:fs');
+  const files = readdirSync(join(ROOT, kit.commands.source)).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3));
+  assert.deepEqual([...files].sort(), [...kit.commands.list].sort());
+  assert.equal(kit.commands.list.length, 5);
+  for (const old of ['sync-spec', 'standards-check', 'security-review', 'vapt-check']) {
+    assert.ok(![...byPath.keys()].some((p) => p.includes(`/${old}`)), old);
+  }
 });

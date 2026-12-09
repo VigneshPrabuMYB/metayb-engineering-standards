@@ -1,28 +1,32 @@
 # metayb-yml.md · The project file
 
-Every project has `.metayb.yml` at its root. It records which standards version and stack the project follows and how to run its local checks. People, the AI commands and the Lefthook hooks read it.
+Every project has `.metayb.yml` at its root. It records which standards version, stack and tier the project follows and how to run its local checks. People, the AI commands and the Lefthook hooks read it.
 
 **It is not a CI contract.** This repo makes no CI decisions; DevOps may use the file or not.
 
 ```yaml
-standards: 0.1.0            # version of metayb-engineering-standards the project follows
+standards_version: 0.1.0    # release of metayb-engineering-standards the project's assembled files come from
 stack: node-nestjs          # template it was created from
-ticket_pattern: TODO        # regex for the ticket key; TODO(decide), e.g. '[A-Z]+-[0-9]+'
+tier: standard              # standard | lite. Set at creation by the pod lead + a standards-group member
+ticket_pattern: TODO        # each project sets it, e.g. '[A-Z][A-Z0-9]+-[0-9]+'; pre-push fails until set
 commands:
   install: npm ci
   lint: npm run lint        # ESLint: banned imports, no lint-disable, size/complexity, no skipped tests
   arch: npm run arch        # dependency-cruiser architecture rules
-  test: npm test            # Jest, 80% coverage threshold; needs docker compose up
+  test_unit: npm run test:unit  # unit tests, no Docker (pre-push)
+  test: npm test            # all tests; needs docker compose up
+  verify: npm run verify    # all tests + coverage >= 80%, dependency audit, licence check (before a PR)
   scan: npm run scan        # local ZAP scan, with and without login
 api_spec: APPLICATION.md
 ```
 
 | Key | Required | Used by |
 |---|---|---|
-| `standards` | yes | Upgrades: bumped when the project applies a new release (`governance/RELEASING.md`) |
+| `standards_version` | yes | Upgrades: `npm run standards:sync -- <version>` (built in M3) refreshes the assembled files from that release and updates this value. See `governance/VERSIONING.md` |
 | `stack` | yes | Commands and docs that differ per stack |
+| `tier` | yes | `standard` or `lite` (see `guidelines/STANDARDS.md`). Lite: only `data-owner` and `inputs` required per operation; entries may be in the code PR; `pre-pr-review` and ZAP optional. A lite project moves to standard before its first client release |
 | `ticket_pattern` | yes | Branch-name check in `pre-push`; commit footer |
 | `commands.*` | yes | AI commands and hooks run these, so the same instructions work on every stack |
 | `api_spec` | yes | AI commands find the spec here |
 
-Changes to `.metayb.yml` need two pod-lead approvals (CODEOWNERS).
+Changes to `.metayb.yml` need **1 pod lead + 1 standards-group member** (`governance/sensitive-paths.md`). AI tools may not edit it (protect-files guard).

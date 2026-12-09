@@ -17,6 +17,20 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// On Windows a file just written (by an editor, a scanner or the previous build) is sometimes locked
+// for a moment and the write fails with UNKNOWN / EBUSY / EPERM. Retry briefly instead of failing.
+const LOCKED = new Set(['UNKNOWN', 'EBUSY', 'EPERM']);
+function writeWithRetry(path, text, attempts = 5) {
+  for (let i = 1; ; i++) {
+    try {
+      return writeFileSync(path, text);
+    } catch (err) {
+      if (i >= attempts || !LOCKED.has(err.code)) throw err;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200 * i);
+    }
+  }
+}
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DIST = 'harness/build/dist';
 const KIT_DIR = '.metayb/ai-kit';
@@ -152,9 +166,22 @@ function marketplace(kit) {
 
 // ---------- templates ----------
 
+// Standards-repo tests (node:test, *.test.mjs) stay here; template tests are *.spec.ts.
+const REPO_ONLY = /\.test\.mjs$/;
+
+// A copy key ending in "/" copies a whole folder (recursively).
+function copyEntries(to, from) {
+  if (!to.endsWith('/')) return [[to, from]];
+  return listFiles(from)
+    .filter((file) => !REPO_ONLY.test(file))
+    .map((file) => [`${to}${file.slice(from.replace(/\/$/, '').length + 1)}`, file]);
+}
+
 function templateFiles(kit, commands, stack) {
   const files = {};
-  for (const [to, from] of Object.entries(kit.templates[stack].copy)) files[to] = read(from);
+  for (const [to, from] of Object.entries(kit.templates[stack].copy)) {
+    for (const [dest, src] of copyEntries(to, from)) files[dest] = read(src);
+  }
   files['CLAUDE.md'] = read('harness/tools/claude/CLAUDE.md');
   files['.cursor/rules/metayb.mdc'] = read('harness/tools/cursor/metayb.mdc');
   files['.cursor/hooks.json'] = cursorHooks(kit);
@@ -180,6 +207,7 @@ export function buildPlan(kit = loadKit()) {
   for (const stack of Object.keys(kit.templates)) {
     add(`templates/${stack}`, templateFiles(kit, commands, stack));
     owned.push(`templates/${stack}/${KIT_DIR}`, `templates/${stack}/.agents/skills`);
+    for (const to of Object.keys(kit.templates[stack].copy)) if (to.endsWith('/')) owned.push(`templates/${stack}/${to.slice(0, -1)}`);
   }
   outputs.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   return { outputs, owned };
@@ -195,6 +223,16 @@ function listFiles(rel) {
     .map((e) => toPosix(relative(ROOT, join(e.parentPath ?? e.path, e.name))));
 }
 
+// Folders under rel that hold no files at any depth, deepest first.
+function emptyDirs(rel) {
+  const abs = join(ROOT, rel);
+  if (!existsSync(abs)) return [];
+  const dirs = readdirSync(abs, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => toPosix(relative(ROOT, join(e.parentPath ?? e.path, e.name))));
+  return dirs.filter((d) => listFiles(d).length === 0).sort((a, b) => b.length - a.length);
+}
+
 // Returns the list of problems: files that differ, are missing, or are stale in an owned folder.
 export function diffPlan({ outputs, owned }) {
   const problems = [];
@@ -206,6 +244,7 @@ export function diffPlan({ outputs, owned }) {
   }
   for (const dir of owned) {
     for (const file of listFiles(dir)) if (!wanted.has(file)) problems.push(`stale: ${file}`);
+    for (const empty of emptyDirs(dir)) problems.push(`empty folder: ${empty}`);
   }
   return problems;
 }
@@ -213,10 +252,11 @@ export function diffPlan({ outputs, owned }) {
 export function applyPlan({ outputs, owned }) {
   const wanted = new Set(outputs.map((o) => o.path));
   for (const dir of owned) for (const file of listFiles(dir)) if (!wanted.has(file)) rmSync(join(ROOT, file));
+  for (const dir of owned) for (const empty of emptyDirs(dir)) rmSync(join(ROOT, empty), { recursive: true });
   for (const { path, text } of outputs) {
     const abs = join(ROOT, path);
     mkdirSync(dirname(abs), { recursive: true });
-    if (!existsSync(abs) || readFileSync(abs, 'utf8') !== text) writeFileSync(abs, text);
+    if (!existsSync(abs) || readFileSync(abs, 'utf8') !== text) writeWithRetry(abs, text);
   }
   return outputs.length;
 }
@@ -226,7 +266,7 @@ function main() {
   if (process.argv.includes('--check')) {
     const problems = diffPlan(plan);
     if (problems.length) {
-      console.error(`assemble --check: ${problems.length} file(s) out of date. Run: node harness/build/assemble.mjs`);
+      console.error(`assemble --check: ${problems.length} problem(s): generated output is out of date. Run: node harness/build/assemble.mjs`);
       for (const p of problems) console.error(`  ${p}`);
       process.exit(1);
     }
