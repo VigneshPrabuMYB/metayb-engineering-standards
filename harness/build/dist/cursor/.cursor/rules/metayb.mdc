@@ -6,7 +6,8 @@ alwaysApply: true
 # Metayb engineering standards
 
 - `AGENTS.md` at the project root holds every rule for this project. Read it before any change and follow it exactly.
-- Spec first: no API code until its `APPLICATION.md` entry exists. Code PRs wait for the spec PR to merge.
-- TDD: generator first (`new-module`), boundary tests next and they must fail, then code.
+- Read `tier` in `.metayb.yml` first (`standard` or `lite`); `AGENTS.md` marks what lite changes.
+- Spec first: no API code until its `APPLICATION.md` entry exists. Standard tier: code PRs wait for the feature's spec PR to merge.
+- TDD: generator first (`new-module`), boundary tests next and they must fail, committed as `test:` before any code.
 - The commands are skills in `.agents/skills/<command>/` (source: `.metayb/ai-kit/commands/`).
 - Edit guards run before every write. If one blocks you, do not work around it. Tell the developer what was blocked and why.

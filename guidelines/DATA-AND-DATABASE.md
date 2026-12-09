@@ -1,6 +1,6 @@
 # DATA-AND-DATABASE.md · Database and data
 
-The template uses **PostgreSQL** with **Prisma** (`schema.prisma` + Prisma migrations). A project may swap the database; these rules still apply.
+The template's defaults are **PostgreSQL** and **Prisma** (`schema.prisma` + Prisma migrations). Neither is required: a project may use any database, ORM or query builder, with no exception needed, as long as these rules still hold (`STANDARDS.md`, "Rules, not libraries").
 
 ## Rules
 
@@ -21,7 +21,7 @@ The template uses **PostgreSQL** with **Prisma** (`schema.prisma` + Prisma migra
 | Indexes | `idx_<table>_<columns>` | `idx_notes_owner_id` |
 | Unique constraints | `uq_<table>_<columns>` | `uq_notes_owner_id_title` |
 
-In Prisma, models are PascalCase and fields camelCase, mapped to the snake_case names above with `@@map` / `@map`.
+Where the ORM uses its own names in code, map them to the snake_case names above. Template default (Prisma): models are PascalCase and fields camelCase, mapped with `@@map` / `@map`.
 
 ## Standard columns
 
@@ -44,8 +44,9 @@ Tables holding user-owned data also have `owner_id` (and `tenant_id` where the a
 
 ## Ownership and access
 
-- Repository methods take the caller and filter by ownership: `findOwned(userId, id)`, never `findById(id)` followed by a check in the controller.
-- This is what makes the `data-owner` boundary hold even if a route forgets a check.
+- Every repository method on an owned table takes the caller's `Scope` (from `authorize`) as its first parameter and filters with `ownerFilter(scope)`: `findOwned(scope, id)`, never `findById(id)` followed by a check in the controller. There is no unscoped query method.
+- `owner_id`, `tenant_id`, `created_by` are set from `scope.actor`, never from input.
+- This is what makes the `data-owner` boundary hold even if a route forgets a check. Full design: `AUTHORIZATION.md`.
 
 ## Transactions
 

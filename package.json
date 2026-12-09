@@ -9,6 +9,6 @@
   "scripts": {
     "build": "node harness/build/assemble.mjs",
     "check": "node harness/build/assemble.mjs --check",
-    "test": "node --test \"guardrails/guards/test/*.test.mjs\" \"harness/build/test/*.test.mjs\""
+    "test": "node --test \"guardrails/guards/test/*.test.mjs\" \"guardrails/checks/test/*.test.mjs\" \"guardrails/test-auth/test/*.test.mjs\" \"harness/build/test/*.test.mjs\" \"guardrails/lint/*/test/*.test.mjs\" \"guardrails/arch/*/test/*.test.mjs\" \"coding-standards/commitlint/test/*.test.mjs\""
   }
 }

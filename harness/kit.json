@@ -10,17 +10,23 @@
       "write-api-spec",
       "new-module",
       "write-boundary-tests",
-      "sync-spec",
-      "standards-check",
-      "security-review",
-      "vapt-check",
+      "pre-pr-review",
       "pr-description"
     ]
   },
   "guards": {
     "source": "guardrails/guards",
-    "files": ["block-secrets.mjs", "protect-files.mjs", "lib/guard-io.mjs", "lib/protected.mjs", "lib/secrets.mjs"],
-    "hooks": ["block-secrets.mjs", "protect-files.mjs"]
+    "files": [
+      "block-secrets.mjs",
+      "protect-files.mjs",
+      "lib/guard-io.mjs",
+      "lib/protected.mjs",
+      "lib/secrets.mjs"
+    ],
+    "hooks": [
+      "block-secrets.mjs",
+      "protect-files.mjs"
+    ]
   },
   "marketplace": {
     "name": "metayb-standards",
@@ -38,10 +44,15 @@
         ".dependency-cruiser.js": "guardrails/arch/node-nestjs/.dependency-cruiser.js",
         "zap/rules.tsv": "guardrails/zap/rules.tsv",
         ".prettierrc": "coding-standards/format/node-nestjs/.prettierrc",
-        "jest.config.ts": "coding-standards/testing-config/node-nestjs/jest.config.ts",
+        "jest.config.js": "coding-standards/testing-config/node-nestjs/jest.config.js",
         "commitlint.config.js": "coding-standards/commitlint/commitlint.config.js",
         ".github/pull_request_template.md": "coding-standards/pr-template/pull_request_template.md",
-        ".github/CODEOWNERS": "governance/CODEOWNERS.tpl"
+        "src/core/security/": "guardrails/secure-defaults/node-nestjs/security/",
+        "test-auth/": "guardrails/test-auth/",
+        ".prettierignore": "coding-standards/format/node-nestjs/.prettierignore",
+        ".metayb/licences.yml": "guardrails/dependencies/licences.yml",
+        ".metayb/checks/": "guardrails/checks/",
+        ".gitattributes": "coding-standards/format/.gitattributes"
       }
     }
   }

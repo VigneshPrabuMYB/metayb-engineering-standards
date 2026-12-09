@@ -1,0 +1,2 @@
+# Line endings: LF everywhere, on Windows too. Prettier and the hooks expect LF.
+* text=auto eol=lf

@@ -1,0 +1,16 @@
+# Generated, installed or assembled files: never reformatted by the project.
+node_modules/
+dist/
+reports/
+coverage/
+src/generated/
+package-lock.json
+test-auth/
+.metayb/
+.agents/
+.claude/
+.cursor/
+.codex/
+AGENTS.md
+CLAUDE.md
+REVIEW.md

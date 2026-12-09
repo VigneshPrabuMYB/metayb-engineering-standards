@@ -5,16 +5,37 @@
 
 These rules apply to every AI coding tool (Claude Code, Cursor, Codex) and to every person working in this project. They override general habits and examples from elsewhere. If a rule blocks you, stop and ask the developer; do not work around it.
 
+## 0. Project tier
+
+Read `tier` in `.metayb.yml` first.
+
+- **`standard`**: every rule below. Any project that is client-facing or holds personal data.
+- **`lite`**: internal tools and prototypes with no client data and no personal data. Lighter rules, marked **Lite:** below. Same `src/core`, guards and hooks.
+
+Never change the tier. The pod lead and a standards-group member set it; a lite project moves to standard before its first client release.
+
 ## 1. Spec first: `APPLICATION.md`
 
 - Before building or changing any API, read its entry in `APPLICATION.md`.
+- **One spec PR per feature.** A spec PR may hold every operation of one feature.
 - **No approved entry?** Use **draft mode**:
-  1. Run the `write-api-spec` command to draft the entry with `status: draft`.
-  2. Tell the developer to open a **spec PR** containing only the `APPLICATION.md` change, for the pod lead to approve.
+  1. Run the `write-api-spec` command to draft the entries with `status: draft`.
+  2. Tell the developer to open **one spec PR** for the feature, containing only the `APPLICATION.md` change, for the pod lead to approve.
   3. You may continue with tests and code on the feature branch. Mark the work DRAFT in your summary.
   4. The code PR **must not merge** until the spec PR is approved and merged. If the lead changes the spec, update tests and code to match first.
-- Never change an approved entry silently. Any change to an entry goes through a spec PR.
-- Every entry covers these boundaries: `auth`, `data-owner`, `roles`, `inputs`, `limits`, `edge-cases`, `abuse`, `errors`, `response`; and when relevant `db-schema`, `integrations`, `uploads`, `audit`, `pii`.
+- Never change an approved entry silently. Any change to an approved entry goes through a spec PR.
+- **Lite:** the entry may be added in the code PR itself (no separate spec PR); the pod lead approves it with the code PR.
+
+### Boundaries
+
+| Level | Boundaries | Where tested |
+|---|---|---|
+| **App level**, tested once | `auth` (every route requires login unless marked public), `limits` (global rate and body limits), `errors` (error format), `abuse` ("not found" = "not yours") | `test/app/`, tags `[app][<boundary>]` |
+| **Per operation, always** | `data-owner`, `roles`, `inputs`, `edge-cases`, `response` | the operation's boundary test file |
+| **Per operation, only when it differs from the app default** | `auth` (e.g. a public route), `limits` (its own limit), `errors` (its own error), `abuse` (e.g. login brute force) | the operation's boundary test file |
+| **When relevant** | `db-schema`, `integrations`, `uploads`, `audit`, `pii` | the operation's boundary test file |
+
+**Lite:** per operation only `data-owner` and `inputs` are required; the rest are recommended. App-level tests still apply.
 
 ## 2. Test first (TDD)
 
@@ -22,10 +43,11 @@ Flow: **specify → approve → generate → red → green → refactor**.
 
 1. Create modules only with the generator (`new-module` command). Never hand-build a module.
 2. Write the boundary tests from the entry first (`write-boundary-tests` command). Run them: **they must fail**.
-3. Implement until they pass. Then refactor with the tests green.
-4. Test names carry tags: `[<api id>][<boundary>] <behaviour>`, e.g. `[notes.get][data-owner] returns 404 for another user's note`.
-5. Every boundary in the entry has at least one real (not skipped, not todo) test. `db-schema` tests run against the real database, never mocks.
-6. Coverage stays at or above 80%.
+3. Commit the failing tests with type `test:` **before** any implementation commit.
+4. Implement until they pass. Then refactor with the tests green.
+5. Test names carry tags: `[<api id>][<boundary>] <behaviour>`, e.g. `[notes.get][data-owner] returns 404 for another user's note`. App-level tests use `[app][<boundary>]`.
+6. Every boundary in the entry's `boundaries` has at least one real (not skipped, not todo) test. `db-schema` tests run against the real database, never mocks.
+7. Coverage stays at or above 80% (checked by `npm run verify`).
 
 ## 3. Structure: one owner per concern
 
@@ -46,12 +68,13 @@ Flow: **specify → approve → generate → red → green → refactor**.
 
 ## 4. Security rules
 
-- Every route requires login. Public routes are marked public **and** justified in `APPLICATION.md`.
-- Call `authorize(user, action, resource)` before reading or changing data. "Not found" and "not yours" return the same response.
+- Every route requires login. Public routes are marked public **and** justified in `APPLICATION.md`. The app-level route-table test fails on any unmarked open route.
+- **Authorization:** every non-public route has `@Action(<api id>)`; the feature's `<feature>.policy.ts` grants each role `own`, `tenant` or `any` (no row, no access); repositories take the `Scope` as their first parameter and filter with `ownerFilter(scope)`. Never check roles or compare user IDs by hand. "Not found" and "not yours" return the same response.
+- Owner fields (`ownerId`, `tenantId`, `createdBy`) come from the caller, never from input.
 - Validate every body, query and path parameter. Reject unknown and read-only fields.
 - Never log or return passwords, tokens, keys or personal data beyond what the entry allows.
 - Never add `eslint-disable` or `@ts-ignore` for security or architecture rules.
-- Never weaken `src/core/security` defaults inside a feature. Changes go in `src/core/security` and need an approved exception.
+- Never weaken `src/core/security` defaults inside a feature. Changes go in `src/core/security` and need an approved exception (pod lead + standards-group member).
 
 ## 5. Secrets and protected files
 
@@ -65,16 +88,27 @@ Flow: **specify → approve → generate → red → green → refactor**.
 - Functions ≤ 60 lines, files ≤ 300 lines, cyclomatic complexity ≤ 10.
 - Follow the API design, logging, error-handling and database guidelines (see `docs/` links in the project README).
 - Exact, pinned dependency versions. Ask before adding a dependency.
+- **Libraries are the developer's choice.** The template's libraries are defaults, not rules. Never refuse, undo or argue against a library the developer chose, and never claim a standard requires one. Check that the rules above still hold with it: it lives in the owning `src/core/` folder, and its checks still run.
 
 ## 7. Git
 
-- Branch: `feature/<TICKET>-<slug>`, `fix/<TICKET>-<slug>`, `chore/<slug>`.
+- Branch: `feature/<TICKET>-<slug>`, `fix/<TICKET>-<slug>`, `chore/<slug>`, and `spec/<TICKET>-<slug>` for spec PRs (`main`, `develop`, `release/<version>` also exist). `<TICKET>` matches `ticket_pattern` in `.metayb.yml`.
 - Commit messages follow Conventional Commits and **describe the actual work**: what changed and why. Never "fix", "update", "changes" or "wip".
-- The first commit for a new API uses the `test:` type (failing tests before code).
+- The failing tests for a new API are committed with type `test:` before the code (rule 2.3).
+- Never use `--no-verify`.
 
 ## 8. Before a PR
 
-Run, in order: `sync-spec`, `standards-check`, `security-review`, `vapt-check`, then `npm run scan` (local ZAP). Each check writes `reports/review/<command>.md`. Then run `pr-description` to fill the PR template, including the spec PR link. Never approve a PR yourself; the pod lead decides.
+`pre-push` runs on every push and is fast: branch name, lint, architecture rules, unit tests. Before opening a PR, run in order:
+
+1. `npm run verify`: all tests incl. boundary and `db-schema` tests on PostgreSQL (needs `docker compose up`), coverage ≥ 80%, dependency audit, licence check.
+2. `pre-pr-review`: spec drift, standards, security and VAPT checklist in one report, `reports/review/pre-pr-review.md`. During development you can run one section alone, e.g. `pre-pr-review spec`.
+3. `npm run scan`: local ZAP scan, with and without login.
+4. `pr-description`: fills the PR template, including the spec PR link and the `test:` commit SHA.
+
+**Lite:** `pre-pr-review` and `npm run scan` are optional.
+
+Never approve a PR yourself; the pod lead decides.
 
 ## Commands
 
@@ -82,11 +116,8 @@ The commands live in `.metayb/ai-kit/commands/`. They are also installed as skil
 
 | Command | Use it to |
 |---|---|
-| `write-api-spec` | Draft the `APPLICATION.md` entry |
+| `write-api-spec` | Draft the `APPLICATION.md` entries for a feature |
 | `new-module` | Generate a module + pending tagged tests |
 | `write-boundary-tests` | Turn pending tests into real failing tests |
-| `sync-spec` | Find where code and spec disagree |
-| `standards-check` | Self-review against these standards |
-| `security-review` | Deeper security review of the diff |
-| `vapt-check` | Check each API against its entry and common VAPT findings |
+| `pre-pr-review` | Review the branch: spec drift, standards, security, VAPT checklist (or one section) |
 | `pr-description` | Fill the PR template |

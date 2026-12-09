@@ -1,0 +1,78 @@
+// Smoke test of the whole request chain on the real app: secure defaults, login, policy, errors.
+// The tagged app-level boundary tests ([app][auth|limits|errors|abuse]) are in test/app/.
+
+import { ProbeModule } from '../setup/probe';
+import { createTestApp, type TestApp } from '../setup/test-app';
+
+describe('startup and request chain', () => {
+  let t: TestApp;
+  beforeAll(async () => (t = await createTestApp({ imports: [ProbeModule] })));
+  afterAll(() => t.close());
+
+  it('serves the public health check with the security headers', async () => {
+    const res = await t.http().get('/v1/health').expect(200, { status: 'ok' });
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-frame-options']).toBe('DENY');
+    expect(res.headers['content-security-policy']).toContain("default-src 'none'");
+    expect(res.headers['strict-transport-security']).toContain('max-age=31536000');
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.headers['x-request-id']).toBeDefined();
+    expect(res.headers['x-powered-by']).toBeUndefined();
+  });
+
+  it('requires login (401) and refuses bad tokens', async () => {
+    await t.http().get('/v1/probe').expect(401);
+    await t
+      .http()
+      .get('/v1/probe')
+      .set(t.auth('test-user-a', { ttlSeconds: -120 }))
+      .expect(401);
+    await t
+      .http()
+      .get('/v1/probe')
+      .set(t.auth('test-user-a', { foreignKey: true }))
+      .expect(401);
+  });
+
+  it('applies the policy: grant per role, 403 for a role without a row entry', async () => {
+    await t.http().get('/v1/probe').set(t.auth('test-user-a')).expect(200, { grant: 'own' });
+    await t.http().get('/v1/probe').set(t.auth('test-admin')).expect(200, { grant: 'any' });
+    await t.http().get('/v1/probe/admin').set(t.auth('test-user-a')).expect(403);
+    await t.http().get('/v1/probe/admin').set(t.auth('test-admin')).expect(200);
+  });
+
+  it('answers every error in the standard shape', async () => {
+    const res = await t.http().get('/v1/no-such-route').set(t.auth('test-user-a')).expect(404);
+    expect(res.body).toEqual({
+      error: { code: 'not_found', message: expect.any(String), errorId: expect.any(String) },
+    });
+    const unauth = await t.http().get('/v1/probe').expect(401);
+    expect(unauth.body.error.code).toBe('unauthenticated');
+  });
+
+  it('validates input and rejects unknown fields, oversized and malformed bodies', async () => {
+    await t.http().post('/v1/probe').set(t.auth('test-user-a')).send({ text: 'hi' }).expect(201, { length: 2 });
+    const unknown = await t
+      .http()
+      .post('/v1/probe')
+      .set(t.auth('test-user-a'))
+      .send({ text: 'hi', ownerId: 'x' })
+      .expect(400);
+    expect(unknown.body.error.details).toEqual({ fields: [{ field: 'ownerId', rules: ['whitelistValidation'] }] });
+    const big = await t
+      .http()
+      .post('/v1/probe')
+      .set(t.auth('test-user-a'))
+      .send({ text: 'x'.repeat(200_000) })
+      .expect(413);
+    expect(big.body.error.code).toBe('payload_too_large');
+    const bad = await t
+      .http()
+      .post('/v1/probe')
+      .set(t.auth('test-user-a'))
+      .set('content-type', 'application/json')
+      .send('{"text":')
+      .expect(400);
+    expect(bad.body.error.code).toBe('invalid_request');
+  });
+});

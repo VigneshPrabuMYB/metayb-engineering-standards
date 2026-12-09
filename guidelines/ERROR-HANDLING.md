@@ -34,13 +34,13 @@ Codes used by an API are listed in its `APPLICATION.md` entry.
 
 ## Not found vs not yours
 
-When a caller asks for a record they are not allowed to see, throw `NotFoundError`, exactly as if it did not exist. The response, and as far as reasonable the timing, must be identical. This prevents ID probing.
+When a caller asks for a record they are not allowed to see, throw `NotFoundError`, exactly as if it did not exist (the scoped repository query simply finds no row; see `AUTHORIZATION.md`). The response, and as far as reasonable the timing, must be identical. This prevents ID probing.
 
 ## Wrapping lower-level errors
 
 ```ts
 try {
-  return await this.notes.findOwned(userId, id);
+  return await this.notes.findOwned(scope, id);
 } catch (err) {
   if (isUniqueViolation(err)) throw new ConflictError('note_title_taken', { cause: err });
   throw err; // unexpected: let the global handler log it with an errorId

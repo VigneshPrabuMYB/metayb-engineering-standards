@@ -1,0 +1,18 @@
+# Licences allowed for PRODUCTION dependencies (decided 2026-12-09: allow-list, production only).
+# Copied into every project as .metayb/licences.yml; projects do not edit it.
+# Any other licence, or none, fails `npm run verify` (check:licences) unless the project lists the
+# package in .metayb/licence-exceptions.yml with the licence and a reason, approved by the pod lead.
+# SPDX expressions: "A OR B" passes if either is allowed; "A AND B" needs both.
+
+allowed:
+  - MIT
+  - ISC
+  - BSD-2-Clause
+  - BSD-3-Clause
+  - Apache-2.0
+  - 0BSD
+  - CC0-1.0
+  - Unlicense
+  - BlueOak-1.0.0
+  - CC-BY-4.0
+  - Python-2.0

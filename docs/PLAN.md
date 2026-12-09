@@ -1,6 +1,6 @@
 # PLAN · metayb-engineering-standards v0.1
 
-Status: **approved**; **revised 2026-12-08** after the M1 design review (section 4, R1–R13). **M1 done**; M2 next, starting with aligning the M1 docs to the revisions. Handoff for reviewers: `docs/HANDOFF.md`.
+Status: **approved**; **revised 2026-12-08** after the M1 design review (section 4, R1–R13; R14–R16 added 2026-12-09). **M1 done**; M2 steps 1–5 done, step 6 next. Handoff for reviewers: `docs/HANDOFF.md`.
 
 ## 1. What we are building
 
@@ -65,7 +65,7 @@ engineering-standards/
 │   └── format/  testing-config/  commitlint/  pr-template/   M2
 ├── governance/                                               M3
 │   ├── README.md (done)  standards-group.md  approved-tools.md  exceptions.md
-│   ├── CODEOWNERS.tpl  VERSIONING.md  RELEASING.md
+│   ├── sensitive-paths.md  VERSIONING.md  RELEASING.md
 │   └── ai-admin-settings/claude-managed-settings.json  cursor.md  codex.md
 ├── templates/node-nestjs/                                    M2
 │   ├── own: README.md  .metayb.yml  APPLICATION.md  env.example  docker-compose.yml
@@ -73,7 +73,7 @@ engineering-standards/
 │   │        src/core/{auth,config,db,errors,http,logging,validation}/  src/core/index.ts
 │   │        src/modules/notes/  src/shared/  ★ test/app/ (app-level boundary tests, R1)
 │   └── assembled: AGENTS.md  REVIEW.md  CLAUDE.md  .cursor/{rules,hooks.json}  .codex/hooks.json
-│                  .agents/skills/  .metayb/ai-kit/{commands,guards}/  .github/CODEOWNERS
+│                  .agents/skills/  .metayb/ai-kit/{commands,guards}/  .metayb/checks/
 │                  lefthook.yml  eslint.config.mjs  .dependency-cruiser.js  src/core/security/
 │                  test-auth/  zap/  .prettierrc  jest.config.ts  commitlint.config.js
 │                  .github/pull_request_template.md  generator/  ★ .metayb/standards-sync.mjs (M3)
@@ -95,13 +95,13 @@ engineering-standards/
 
 ### M2 Template: guardrails + coding-standards configs, assembled into node-nestjs
 **Builds, in this order:**
-1. **Align M1 to the revisions.** Update `AGENTS.md`, `STANDARDS.md`, `TDD.md`, `APPLICATION-MD.md`, `REVIEW.md`, `testing.md`, `git.md`, `metayb-yml.md` for R1–R4, R6, R11. Commands 8 → 5 (R3): update `harness/commands/`, `kit.json` and the build tests, then rebuild.
-2. **Authorization design** (R9): write `guidelines/AUTHORIZATION.md` and get it reviewed before any `src/core/auth` code.
-3. **Skeleton and core:** NestJS app skeleton; `core/*` (auth interface + OIDC/JWT verifier, config, db/Prisma, errors, http, logging, validation); secure-defaults starter code + unit tests; fake OIDC issuer + seeded users (`test-user-a`, `test-user-b`, `test-admin`); PostgreSQL in docker-compose.
-4. **Guardrail and format configs:** Lefthook with a fast `pre-push` (R5); ESLint (banned imports, no lint-disable for chosen rules, size/complexity limits, no skipped tests); dependency-cruiser; dependency audit + licence check; Prettier; Jest (80% threshold); commitlint; PR template (records the `test:` commit, R6); `CODEOWNERS.tpl` (R11); `npm run verify` (R5).
-5. **App-level boundary tests** in `test/app/` (R1): every route requires login unless marked public; global rate and body limits; error format; "not found" and "not yours" identical.
+1. ✅ **Align M1 to the revisions.** Update `AGENTS.md`, `STANDARDS.md`, `TDD.md`, `APPLICATION-MD.md`, `REVIEW.md`, `testing.md`, `git.md`, `metayb-yml.md` for R1–R4, R6, R11. Commands 8 → 5 (R3): update `harness/commands/`, `kit.json` and the build tests, then rebuild.
+2. ✅ **Authorization design** (approved 2026-12-09, decisions A1–A6) (R9): write `guidelines/AUTHORIZATION.md` and get it reviewed before any `src/core/auth` code.
+3. ✅ **Skeleton and core** (done 2026-12-09; `npm run verify` 72 tests, coverage 94/87/95/97): NestJS app skeleton; `core/*` (auth interface + OIDC/JWT verifier, config, db, errors, http, logging, validation), using the template's default libraries (R14: defaults, not requirements); secure-defaults starter code + unit tests; fake OIDC issuer + seeded users (`test-user-a`, `test-user-b`, `test-admin`); PostgreSQL in docker-compose.
+4. ✅ **Guardrail and format configs** (done 2026-12-09; decisions in R15): Lefthook with a fast `pre-push` (R5); ESLint (banned imports **by concern**, listing every common package per concern, R14; no lint-disable for chosen rules, size/complexity limits, no skipped tests); dependency-cruiser; dependency audit + licence check; Prettier; Jest (80% threshold); commitlint; PR template (records the `test:` commit, R6); `governance/sensitive-paths.md` for DevOps (R11; no CODEOWNERS shipped); `npm run verify` (R5).
+5. ✅ **App-level boundary tests** (done 2026-12-09; decisions in R16; `npm run verify` 103 tests, coverage 95/89/97/98) in `test/app/` (R1): every route requires login unless marked public; global rate and body limits; error format; "not found" and "not yours" identical.
 6. **`notes` sample, built by hand**, standard tier, spec → red → green (R13).
-7. **Generator** extracted from `notes` (`npm run gen -- <id> [--draft]`), reads `tier` from `.metayb.yml` (R4).
+7. **Generator** extracted from `notes` (`npm run gen -- <id> [--draft]`), reads `tier` from `.metayb.yml` (R4); its code templates are project-owned so a project that swaps a library edits them (R14).
 8. **ZAP scan:** `npm run scan`, with and without login.
 
 **Checked by**, in the standards repo: `npm test`, `npm run check`, `claude plugin validate` still pass after step 1. Inside the template: `npm ci`, `npm run lint`, `npm run arch`, `npm test`, `npm run verify` (incl. `db-schema` tests on PostgreSQL, ≥ 80% coverage), `npm run scan` (no FAIL), `lefthook run pre-commit` / `pre-push` (`pre-push` timed: ≤ 60 s on this machine); the generator's output for `notes` matches the hand-built module's shape.
@@ -117,7 +117,7 @@ Rules are then adjusted (one `CHANGELOG.md` entry per change), using `docs/VAPT-
 **Checked by:** `PILOT.md` complete; every friction item has a decision (changed, or kept with a reason).
 
 ### M3 Governance
-**Builds:** `standards-group.md` (incl. who assigns the tier, R4), this repo's `.github/CODEOWNERS`, `approved-tools.md`, `ai-admin-settings/` (Claude managed settings JSON, Cursor and Codex setup notes), `CODEOWNERS.tpl` approvals per R11, `exceptions.md` (90-day expiry), `VERSIONING.md`, `RELEASING.md`, and `standards-sync.mjs` (R10).
+**Builds:** `standards-group.md` (incl. who assigns the tier, R4), this repo's `.github/CODEOWNERS`, `approved-tools.md`, `ai-admin-settings/` (Claude managed settings JSON, Cursor and Codex setup notes), `exceptions.md` (90-day expiry), `VERSIONING.md`, `RELEASING.md`, and `standards-sync.mjs` (R10).
 **Checked by:** JSON validity of `claude-managed-settings.json`; settings keys verified against Claude Code docs; every doc cross-links correctly; `standards-sync` run against a fixture project updates the assembled files, shows the diff and leaves project-owned files untouched.
 
 ### M4 Acceptance + docs
@@ -143,12 +143,15 @@ The review found the security architecture sound but the per-API process heavier
 | R11 | **Approvals a small team can meet.** Changes to `src/core/**`, guardrail configs and `.metayb.yml` need 1 pod lead + 1 standards-group member (was 2 pod leads). Exceptions unchanged (pod lead + group member, ≤ 90 days). The project owns `src/core/security`; changing a default needs an exception so the standards group sees it. | Many projects have one pod lead. Also resolves the "project-owned vs. needs approval" ambiguity in `STANDARDS.md` Rule 5. | `git.md`, `STANDARDS.md` Rule 5, `CODEOWNERS.tpl`, `exceptions.md` |
 | R12 | **Pilot before governance**: new milestone M2.5. | Rules need to meet real code and a developer who did not write them before M3 makes them hard to change. | This plan, `docs/PILOT.md` |
 | R13 | **Build order inside M2:** `notes` is built by hand first and the generator is extracted from it. No more packaging work (new tools, marketplace features) until after the pilot. | M1 built the packaging before the code it packages; the template is where the value is. | This plan |
+| R14 | **No library is mandatory** (decided 2026-12-09). The standards fix *outcomes* (where each concern lives, what it must do) and *checks*, never which library does it. Every library and tool the template ships (Prisma, PostgreSQL, class-validator, helmet, throttler, the logger, Jest, Lefthook, ESLint, Prettier, commitlint, dependency-cruiser) is a **default**. A project may swap any of them with **no exception and no approval for the choice itself**, as long as the rules and checks still hold. Reviews of `src/core/**` (R11) judge whether the outcomes are met, never which library was picked. Exceptions stay only for *weakening* a rule or security default. To make a swap cheap: (a) the lint ban list is written **by concern**, naming every common package for it (all ORMs and database drivers, JWT/session/hashing libraries, HTTP clients), so swapping inside `src/core/` needs no lint change; (b) the generator's code templates are **project-owned** (copied once, never overwritten by `standards:sync`), so a team that swaps a library updates what the generator writes; (c) docs say "template default" wherever they name a library. Rules may state required *properties* (e.g. an algorithm allowlist for tokens, Argon2id or scrypt for passwords), never a package. | Forcing a library adds learning cost and friction without adding security; the rule is what prevents the finding. A mandated ORM elsewhere at Metayb led to unlearned migrations and merge conflicts. | `STANDARDS.md`, `AGENTS.md` §6, `DATA-AND-DATABASE.md`, `structure.md`, `testing.md`, `coding-standards/README.md`, `HANDOFF.md`, ESLint ban list (M2 step 4), generator (M2 step 7), `standards-sync` (M3) |
+| R15 | **Step 4 decisions** (2026-12-09). Each project sets `ticket_pattern` (pre-push fails until it does). Branches: `feature|fix|spec/<TICKET>-<slug>`, `chore/<slug>`, `main`, `develop`, `release/*`; `Refs:` footer optional, checked when present. Licences: allow-list, production dependencies only, exceptions with a reason in `.metayb/licence-exceptions.yml`. Gitleaks: each developer installs it; pre-commit fails without it (kept despite maintenance mode). Prettier: single quotes, width 120. Lint bans skipped/focused tests; `verify` bans `it.todo`. Lint-disable of security/architecture/size rules blocked now; exceptions log in M3. **TypeScript 6.0.x** (typescript-eslint needs < 6.1; TS 7 has no JS API). **DevOps own** GitHub settings, CODEOWNERS/R11 enforcement and Docker image pinning; the template ships none of these. Audit covers all dependencies; a vulnerable transitive dev dependency is fixed with an exact npm `override` (first case: `effect` 3.22.6 under the Prisma CLI, remove when Prisma ships it). |
+| R16 | **Step 5 decisions** (2026-12-09). An **unknown route answers 401** without a valid login and 404 with one, inside or outside `/v1` (anonymous callers cannot map the routes; paths outside the prefix get the same JSON errors, never Express's HTML page). The **global rate limit is middleware before routing** in `src/core/security` (counts every request, unknown routes included; in memory per instance; no new dependency); `@RouteRateLimit()` (on `@nestjs/throttler`) for stricter per-route limits. The route-table test holds an **explicit `PUBLIC_ROUTES` list**. **Lint enforces boundary test names** (`[app][auth|limits|errors|abuse]` in `test/app/`, `[<feature>.<action>][<tag>]` in `*.boundary.spec.ts`). The untagged smoke test moved to `test/smoke/`. |
 
 ## 5. Decided at plan review
 
 | Topic | Decision |
 |---|---|
-| ORM / migrations | **Prisma**: `schema.prisma` declares tables and DB constraints; Prisma migrations; `core/db` wraps the Prisma client; `db-schema` tests run against PostgreSQL |
+| ORM / migrations | **Template default: Prisma** (not required, R14): `schema.prisma` declares tables and DB constraints; Prisma migrations; `core/db` wraps the client; `db-schema` tests run against PostgreSQL. A project may use any ORM or query builder that keeps constraints in the database and queries parameterised |
 | Node version | Template targets the **current Node LTS** via `engines` (TODO(verify) the exact LTS line at build time) |
 | Fake OIDC issuer | A **tiny Node service** in `guardrails/test-auth/` (cross-platform, no third-party image) |
 
@@ -181,7 +184,8 @@ The review found the security architecture sound but the per-API process heavier
 
 ## 9. Still `TODO(decide)`
 
-- Ticket key format (`ticket_pattern: TODO` in `.metayb.yml`)
-- Standards-group names (`.github/CODEOWNERS`, `standards-group.md`)
+- ~~Ticket key format~~: decided, each project sets `ticket_pattern` (R15)
+- Standards-group names (`standards-group.md`; DevOps put them in GitHub)
 - Who prepares the VAPT baseline (`docs/VAPT-MAP.md`, R8). **Needed before the pilot review.**
 - Who runs the pilot, and which feature they build (M2.5). **Needed before M2 ends.**
+- A template for Express projects (said to be Metayb's main back end). The rules apply to any framework, but the only template is NestJS. Not in v0.1 scope.

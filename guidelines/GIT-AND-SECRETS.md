@@ -42,7 +42,7 @@ fixed stuff         asdf               final
 
 - The subject says what the commit does to the product, in 10–72 characters.
 - One logical change per commit. Don't mix a refactor with a feature.
-- The ticket key goes in the footer. *Ticket key format: TODO(decide).*
+- The ticket key may go in a `Refs:` footer (optional). When present, it must match `ticket_pattern` in `.metayb.yml`, which each project sets.
 
 commitlint enforces the format in the `commit-msg` hook (`coding-standards/git.md`).
 
