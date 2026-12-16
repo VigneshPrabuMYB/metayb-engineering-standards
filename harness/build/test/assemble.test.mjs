@@ -44,9 +44,10 @@ test('every command becomes a skill for every tool and a project command', () =>
       `harness/build/dist/claude/skills/${name}/SKILL.md`,
       `harness/build/dist/cursor/.agents/skills/${name}/SKILL.md`,
       `harness/build/dist/codex/.agents/skills/${name}/SKILL.md`,
-      `templates/node-nestjs/.agents/skills/${name}/SKILL.md`,
-      `templates/node-nestjs/.metayb/ai-kit/commands/${name}.md`,
-    ]) assert.equal(byPath.get(p), text, p);
+      `templates/express-react/.agents/skills/${name}/SKILL.md`,
+      `templates/express-react/.metayb/ai-kit/commands/${name}.md`,
+    ])
+      assert.equal(byPath.get(p), text, p);
     assert.match(text, new RegExp(`^---\\nname: ${name}\\ndescription: .+`, 'm'));
   }
 });
@@ -59,39 +60,101 @@ test('every hook points at a guard script that is shipped', () => {
     assert.ok(byPath.has(script), script);
   }
   const projectScripts = [
-    ...parse('templates/node-nestjs/.cursor/hooks.json').hooks.preToolUse.map((h) => h.command),
-    ...parse('templates/node-nestjs/.codex/hooks.json').hooks.PreToolUse[0].hooks.map((h) => h.command),
+    ...parse('templates/express-react/.cursor/hooks.json').hooks.preToolUse.map((h) => h.command),
+    ...parse('templates/express-react/.codex/hooks.json').hooks.PreToolUse[0].hooks.map((h) => h.command),
   ];
   for (const cmd of projectScripts) {
     const script = cmd.split(' ')[1];
-    assert.ok(byPath.has(`templates/node-nestjs/${script}`), script);
+    assert.ok(byPath.has(`templates/express-react/${script}`), script);
   }
 });
 
 test('template copies match their pillar sources byte for byte', () => {
-  for (const [to, from] of Object.entries(kit.templates['node-nestjs'].copy)) {
+  for (const [to, from] of Object.entries(kit.templates['express-react'].copy)) {
     if (!to.endsWith('/')) {
-      assert.equal(byPath.get(`templates/node-nestjs/${to}`), src(from), to);
+      assert.equal(byPath.get(`templates/express-react/${to}`), src(from), to);
       continue;
     }
     // Folder copy: every copied file matches its source; repo-only *.test.mjs files are not copied.
-    const copied = [...byPath.keys()].filter((p) => p.startsWith(`templates/node-nestjs/${to}`));
+    const copied = [...byPath.keys()].filter((p) => p.startsWith(`templates/express-react/${to}`));
     assert.ok(copied.length > 0, `${to} copied nothing`);
     for (const dest of copied) {
       assert.doesNotMatch(dest, /\.test\.mjs$/);
-      assert.equal(byPath.get(dest), src(from + dest.slice(`templates/node-nestjs/${to}`.length)), dest);
+      assert.equal(byPath.get(dest), src(from + dest.slice(`templates/express-react/${to}`.length)), dest);
     }
   }
-  assert.equal(byPath.get('templates/node-nestjs/AGENTS.md'), src('guidelines/AGENTS.md'));
-  assert.match(byPath.get('templates/node-nestjs/CLAUDE.md'), /^@AGENTS\.md$/m);
+  assert.equal(byPath.get('templates/express-react/AGENTS.md'), src('guidelines/AGENTS.md'));
+  assert.match(byPath.get('templates/express-react/CLAUDE.md'), /^@AGENTS\.md$/m);
 });
 
 test('every command file is in kit.json and the merged review commands are gone (PLAN R3)', async () => {
   const { readdirSync } = await import('node:fs');
-  const files = readdirSync(join(ROOT, kit.commands.source)).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3));
+  const files = readdirSync(join(ROOT, kit.commands.source))
+    .filter((f) => f.endsWith('.md'))
+    .map((f) => f.slice(0, -3));
   assert.deepEqual([...files].sort(), [...kit.commands.list].sort());
-  assert.equal(kit.commands.list.length, 5);
+  assert.equal(kit.commands.list.length, 7); // 5 from R3, plus security-audit and vet-dependency (R17)
   for (const old of ['sync-spec', 'standards-check', 'security-review', 'vapt-check']) {
     assert.ok(![...byPath.keys()].some((p) => p.includes(`/${old}`)), old);
+  }
+});
+
+test('projects get the package settings: 15-day wait for new versions, exact saves (security area 12, R17)', () => {
+  const npmrc = byPath.get('templates/express-react/.npmrc');
+  assert.ok(npmrc, 'the template ships .npmrc');
+  assert.match(npmrc, /^min-release-age=15$/m);
+  assert.match(npmrc, /^save-exact=true$/m);
+  assert.doesNotMatch(
+    npmrc,
+    /^ignore-scripts=true$/m,
+    'a project decision: it would also stop the prepare script that installs the hooks',
+  );
+});
+
+test('the template records the files the standards manage, with hashes, for sync (R10, R18)', async () => {
+  const { createHash } = await import('node:crypto');
+  const plan = buildPlan();
+  const byPath = new Map(plan.outputs.map((o) => [o.path, o.text]));
+  const manifest = JSON.parse(byPath.get('templates/express-react/.metayb/managed.json'));
+  assert.equal(manifest.standards_version, JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version);
+  const paths = Object.keys(manifest.files);
+  for (const managed of [
+    'AGENTS.md',
+    'lefthook.yml',
+    '.metayb/checks/verify.mjs',
+    'zap/scan.mjs',
+    '.metayb/ai-kit/commands/new-module.md',
+    // src/core of both apps is managed too, tests included (decided 2026-12-15)
+    'apps/api/src/core/config/config.ts',
+    'apps/api/src/core/routing/routes.ts',
+    'apps/api/src/core/security/headers.ts',
+    'apps/api/src/core/validation/test/validation.spec.ts',
+    'apps/web/src/core/api/api-client.ts',
+  ]) {
+    assert.ok(paths.includes(managed), managed);
+  }
+  for (const own of [
+    'zap/rules.tsv',
+    'generator/templates/feature.ts.tmpl',
+    '.metayb/managed.json',
+    'APPLICATION.md',
+    'package.json',
+    'apps/api/src/core/config/project.ts',
+    'apps/web/src/core/config/project.ts',
+    'apps/api/src/app.ts',
+    'apps/api/src/modules/notes/notes.feature.ts',
+  ]) {
+    assert.ok(!paths.includes(own), `${own} is the project's own`);
+  }
+  for (const [path, hash] of Object.entries(manifest.files)) {
+    const text =
+      byPath.get(`templates/express-react/${path}`) ??
+      readFileSync(join(ROOT, 'templates/express-react', path), 'utf8').replace(/\r\n/g, '\n');
+    assert.equal(hash, createHash('sha256').update(text).digest('hex'), path);
+  }
+  // package.json scripts are the standards' too (decided 2026-12-15): sync adds and updates them
+  for (const pkg of ['package.json', 'apps/api/package.json', 'apps/web/package.json']) {
+    const { scripts } = JSON.parse(readFileSync(join(ROOT, 'templates/express-react', pkg), 'utf8'));
+    assert.deepEqual(manifest.scripts[pkg], scripts, pkg);
   }
 });

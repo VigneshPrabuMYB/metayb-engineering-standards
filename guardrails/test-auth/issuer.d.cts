@@ -1,6 +1,9 @@
 // Types for issuer.cjs (fake OIDC issuer, local development and tests only).
 
 export interface SeededUser {
+  /** The stable user ID the API uses (AUTH_USER_ID_CLAIM, default oid). */
+  readonly oid: string;
+  /** Per-app subject with Entra ID; deliberately different from oid. */
   readonly sub: string;
   readonly roles: readonly string[];
 }

@@ -15,6 +15,9 @@ export const STEPS = [
   { name: 'pinned versions + lockfile', script: 'check:pinned' },
   { name: 'dependency audit', script: 'check:audit' },
   { name: 'licences', script: 'check:licences' },
+  { name: 'dependency policy (banned, floors)', script: 'check:deps-policy' },
+  { name: 'TLS checking never switched off', script: 'check:tls' },
+  { name: 'exceptions register valid, none expired', script: 'check:exceptions' },
 ];
 
 /**
@@ -37,7 +40,9 @@ function main() {
   });
   console.log('\n=== verify summary ===');
   for (const r of results) console.log(`  ${r.ok ? 'PASS' : 'FAIL'}  ${r.name.padEnd(30)} ${r.seconds.toFixed(1)}s`);
-  console.log(ok ? '\nverify: all checks passed. Paste this summary into the PR.' : '\nverify: some checks FAILED (see above).');
+  console.log(
+    ok ? '\nverify: all checks passed. Paste this summary into the PR.' : '\nverify: some checks FAILED (see above).',
+  );
   process.exit(ok ? 0 : 1);
 }
 

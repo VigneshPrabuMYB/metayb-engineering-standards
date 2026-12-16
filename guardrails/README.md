@@ -7,13 +7,13 @@
 | Path | What it does |
 |---|---|
 | `hooks/lefthook.yml` | All local Git hooks, run by **Lefthook** (one binary, any stack) |
-| `checks/` | Node scripts the hooks and `npm run verify` call (branch name, staged files, Gitleaks wrapper, pinned versions, audit, licences, pending tests, the verify runner). Copied into each project as `.metayb/checks/`; tests in `checks/test/` |
+| `checks/` | Node scripts the hooks and `npm run verify` call (branch name, staged files, Gitleaks wrapper, pinned versions, audit, licences, dependency policy, TLS settings, pending tests, the verify runner). Copied into each project as `.metayb/checks/`; tests in `checks/test/` |
 | `guards/block-secrets.mjs` | AI guard: refuses edits that add secrets or touch `.env` |
 | `guards/protect-files.mjs` | AI guard: AI may not edit lockfiles, `.github/`, guardrail configs, AI-tool settings (`.claude/`, `.cursor/`, `.codex/`, `.agents/`, `.metayb/`), `AGENTS.md`/`CLAUDE.md`/`REVIEW.md` without the developer. Claude Code asks; Cursor and Codex deny (no enforced "ask") |
 | `guards/lib/` | Shared guard code: hook input for all three tools, secret patterns, protected paths |
 | `guards/test/` | `node:test` tests for both guards in Claude, Cursor and Codex input shapes (`npm test`) |
 | `lint/<stack>/` | Banned imports + no lint-disable for security/architecture rules |
-| `arch/<stack>/` | Architecture rules (dependency-cruiser for node-nestjs) |
+| `arch/<stack>/` | Architecture rules (dependency-cruiser for the express-react API) |
 | `dependencies/<stack>/` + `licences.yml` | Dependency audit, pinned versions, licence allow-list (production dependencies only) |
 | `secure-defaults/<stack>/` | Starter code for `src/core/security`: headers, cookies, CORS, rate and request limits, CSRF, generic errors |
 | `test-auth/` | Local fake OIDC/JWT token issuer + seeded test users, for boundary tests and the ZAP scan |
@@ -45,6 +45,8 @@ manual, before opening a PR
       coverage ≥ 80%; no pending (it.todo) tests
       dependency audit: high/critical fail; lockfile present; exact pinned versions (incl. overrides)
       licences: production dependencies on the allow-list or excepted
+      dependency policy: no banned packages, none below a known-problem floor, none shadowing a Node built-in
+      TLS: certificate checking never switched off in scripts, env examples, Docker, YAML or .npmrc
       → prints a PASS/FAIL summary to paste into the PR
   • npm run scan   (ZAP, see below; optional in lite tier)
 ```
@@ -55,13 +57,16 @@ Hooks can be skipped with `--no-verify`; that is why the PR template asks for th
 
 ### Extra guardrails
 - **Dependency audit:** `npm audit` at high/critical fails `npm run verify`; lockfile required; exact versions only.
-- **No lint-disable:** `eslint-disable` for security, architecture and size rules is blocked; blanket `eslint-disable` (no rule named) is blocked. The exceptions log that will allow approved lines comes in M3 (decided 2026-12-09).
+- **No lint-disable:** `eslint-disable` for security, architecture and size rules is blocked; blanket `eslint-disable` (no rule named) is blocked. A locked rule may be disabled only on a line citing a live exception from `.metayb/exceptions.yml` (`-- EX-001`, rule `metayb/locked-disable`; `governance/exceptions.md`, decided 2026-12-15). `verify` fails on an expired or invalid entry (`check:exceptions`).
 - **AI edit guards:** AI tools may not change lockfiles, `.github/`, guardrail configs, AI-tool settings unless the developer confirms. An AI tool must never be able to switch off its own guards. **Frozen at M1 scope** (bug fixes only): writes through shell commands bypass them anyway, so Gitleaks in `pre-commit` is the primary secret net and the guards are an early warning. Empty or invalid hook input is allowed (decided).
-- **Licence check:** an **allow-list** (`dependencies/licences.yml`), checked for **production dependencies only**. Anything else needs an entry with a reason in the project's `.metayb/licence-exceptions.yml` (decided 2026-12-09). Details: `dependencies/node-nestjs/README.md`.
+- **Security lint rules (R17, from the MYB Secure Development Toolkit):** CSP off, body limit of 1 MB or more, `trust proxy` true, MD5/SHA-1, `Math.random`, string-built queries, `sql.raw` with values, multer without limits or mounted globally, TLS checking off, session advisory locks, the request's Host header, `process.env` destructuring; plus `eslint-plugin-security` (regex from input) and `eslint-plugin-regexp` (ReDoS). Each message names its security area page. They are locked: inline disables fail lint.
+- **Dependency policy (R17):** `dependencies/policy.yml` (copied as `.metayb/dependency-policy.yml`) lists banned packages, version floors and names that shadow Node built-ins: problems `npm audit` cannot see. Checked across the whole installed tree. A dated snapshot: older than 90 days gives a warning to re-vet. Project exceptions: a `package:<name>` entry in `.metayb/exceptions.yml`.
+- **Package settings (R17):** `dependencies/npmrc` (copied as `.npmrc`): new versions wait 15 days (`min-release-age`, npm 11.10+), exact saves. Install scripts only for the packages in `package.json` `allowScripts`, pinned to the version (5 in the template: lefthook, prisma, @prisma/engines, @swc/core, @parcel/watcher; decided 2026-12-14).
+- **Licence check:** an **allow-list** (`dependencies/licences.yml`), checked for **production dependencies only**. Anything else needs a `licence:<package>` entry in the project's `.metayb/exceptions.yml` (decided 2026-12-09, register 2026-12-15). Details: `dependencies/express-react/README.md`.
 
 ### Setup facts
 - **Gitleaks** is installed by each developer (`winget install Gitleaks.Gitleaks` / `brew install gitleaks`, 8.19 or newer). `pre-commit` fails without it (decided 2026-12-09). Gitleaks is in maintenance mode; Betterleaks is its successor, to be reviewed later.
-- **Lefthook installs itself** on `npm install` (its postinstall runs `lefthook install`). In this standards repo, install the template's packages with `LEFTHOOK=0` so no hooks land in this repo's `.git/hooks`; `checks/test/repo-safety.test.mjs` fails if they do.
+- **Lefthook installs itself** on `npm install` (its postinstall runs `lefthook install`). In this standards repo, install the template's packages with `CI=true LEFTHOOK=0` (Lefthook's install script skips only when both are set) so no hooks land in this repo's `.git/hooks`; `checks/test/repo-safety.test.mjs` fails if they do.
 - **Line endings:** the template ships `.gitattributes` (`* text=auto eol=lf`) so Prettier and the hooks see LF on Windows too.
 
 ### Template default auth and database

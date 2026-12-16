@@ -1,5 +1,30 @@
-# RELEASING.md
+# RELEASING.md · How to release a version, and how projects upgrade
 
-How to release, and the manual upgrade steps for projects.
+## Release (a standards-group member)
 
-TODO(M3): write this file.
+1. **Changelog.** Every merged change already has its entry under `## [Unreleased]` in `CHANGELOG.md`. Rename that heading to `## [X.Y.Z] - YYYY-MM-DD` (`VERSIONING.md` says which number) and add a new empty `[Unreleased]`.
+2. **Upgrade steps.** If the release changes anything a project owns (`package.json` scripts or dependencies, `.metayb.yml` keys, `APPLICATION.md` format, `src/` outside `core/security`), the entry has an **Upgrade steps** list: exact, in order, testable. `sync` never changes these files itself.
+3. **Version.** Set `version` in `package.json` to `X.Y.Z` and run `npm run build`: the template's `.metayb/managed.json` and `.metayb.yml` pick it up.
+4. **Checks**, all on a clean checkout:
+   - `npm test` and `npm run check` in this repository;
+   - in `templates/express-react` (installed with `CI=true LEFTHOOK=0 npm ci`): `npm run verify` (all PASS) and `npm run scan` (no FAIL);
+   - `node harness/cli/metayb.mjs create release-check` in a scratch folder: hooks installed, `npm run verify` passes;
+   - `sync` on a project made with the previous release: the plan lists the expected files, `--apply` gives a project that passes `npm run verify`.
+5. **Merge and tag.** Merge the release PR (one pod lead approves, `standards-group.md`), then tag the merge commit `vX.Y.Z` and push the tag. Tags are never moved or reused.
+6. **Tools.** Update the `ref` in `ai-admin-settings/claude-managed-settings.json` to the new tag and ask the Claude admin to apply it (the plugin then updates for everyone). Cursor and Codex read the project's own copies, which `sync` updates.
+7. **Announce** in the engineering channel: version, the CHANGELOG link, the upgrade command, and any new warnings that will block in the next release.
+
+A broken release is fixed by a new PATCH release, never by moving a tag.
+
+## Upgrade a project (the developer, not an AI tool)
+
+```
+git switch -c chore/standards-X-Y-Z
+npm run standards:sync -- X.Y.Z            # shows what would change; writes nothing
+npm run standards:sync -- X.Y.Z --apply    # writes it
+```
+
+1. Read the plan. **skipped** lines are changes in folders the project owns (`project_owned`): apply any fix there by hand. **CONFLICT** lines are managed files this project edited: move the local change elsewhere (or into an approved exception), or re-run with `--apply --overwrite` once you know what will be lost.
+2. Do the **Upgrade steps** from `CHANGELOG.md` for every release since the project's `standards_version` (dependencies to add or change, project-owned files). Scripts need no step: `sync` handles them.
+3. `npm ci` if dependencies changed, then `npm run verify`.
+4. Commit (`chore: update the standards to X.Y.Z`) and open a PR. The change touches protected paths, so a pod lead and a standards-group member review it.

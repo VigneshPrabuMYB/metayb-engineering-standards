@@ -28,12 +28,12 @@ describe('[notes.get] GET /v1/notes/{id}', () => {
 ```
 
 - One file per API id. The `describe` names the id and the operation.
-- Every test name starts with `[<api id>][<boundary>]`, or `[app][<boundary>]` in `test/app/`. The boundary tag is one of: `auth`, `data-owner`, `roles`, `inputs`, `limits`, `edge-cases`, `abuse`, `errors`, `response`, `db-schema`, `integrations`, `uploads`, `audit`, `pii`.
+- Every test name starts with `[<api id>][<boundary>]`, or `[app][<boundary>]` in `apps/api/test/app/`. The boundary tag is one of: `auth`, `data-owner`, `roles`, `inputs`, `limits`, `edge-cases`, `abuse`, `errors`, `response`, `db-schema`, `integrations`, `uploads`, `audit`, `pii`.
 - App-level tags are `auth`, `limits`, `errors`, `abuse`. An operation uses these tags only where it differs from the app default.
-- **Lint enforces the names** (decided 2026-12-09): in `test/app/**/*.spec.ts` every `it`/`test` starts with `[app][auth|limits|errors|abuse] `; in `*.boundary.spec.ts` with `[<feature>.<action>][<tag>] `. Unit and smoke tests are free-form. A helper whose name starts with `expect` counts as an assertion.
+- **Lint enforces the names** (decided 2026-12-09): in `apps/api/test/app/**/*.spec.ts` every `it`/`test` starts with `[app][auth|limits|errors|abuse] `; in `*.boundary.spec.ts` with `[<feature>.<action>][<tag>] `. Unit and smoke tests are free-form. A helper whose name starts with `expect` counts as an assertion.
 - Every boundary listed in the entry's `boundaries` has at least one test.
-- The app-level route-table test (`test/app/auth.spec.ts`) lists every route from the running app and calls each non-public one without a token (401 expected). It also holds `PUBLIC_ROUTES`, the explicit list of `@Public()` routes: adding one fails the test until it is listed, so every new public route is a visible change in the PR (decided 2026-12-09).
-- Test-only routes that stand in for features (`ProbeModule`, `ThingsModule`) live in `test/setup/probe.ts`; they are never imported by `src/`.
+- The app-level route-table test (`apps/api/test/app/auth.spec.ts`) lists every route from the running app and calls each non-public one without a token (401 expected). It also holds `PUBLIC_ROUTES`, the explicit list of public routes (`public: '<reason>'`): adding one fails the test until it is listed, so every new public route is a visible change in the PR (decided 2026-12-09).
+- Test-only features that stand in for real ones (`probeFeature`, `thingsFeature`, `billingFeature` with a signed webhook) live in `apps/api/test/setup/probe.ts`; they are never imported by `src/`.
 - Callers are the seeded users `test-user-a`, `test-user-b`, `test-admin` (tokens from the fake login service).
 - Each test sets up its own data and does not depend on test order.
 
@@ -49,8 +49,8 @@ describe('[notes.get] GET /v1/notes/{id}', () => {
 
 | Rule | Tool |
 |---|---|
-| Coverage ≥ 80% lines, branches, functions (whole project, all tests) | The test runner's coverage threshold in `npm run verify` (template default: Jest `coverageThreshold`) |
-| No `.skip`, `.only`, `xit`, `fit`, `xdescribe`, `fdescribe` | ESLint plugin for the test runner (template default: the Jest plugin), in `pre-commit` and `pre-push` |
+| Coverage ≥ 80% lines, branches, functions (whole project, all tests) | The test runner's coverage threshold in `npm run verify` (template default: Vitest `coverage.thresholds`) |
+| No `.skip`, `.only`, `xit`, `fit`, `xdescribe`, `fdescribe` | ESLint plugin for the test runner (template default: `@vitest/eslint-plugin`), in `pre-commit` and `pre-push` |
 | No `it.todo` / `test.todo` left | `check:todo` in `npm run verify` (lint allows them while the Red step is in progress) |
 | `db-schema` tests use PostgreSQL from docker-compose | Test setup refuses to start without `DATABASE_URL` pointing at it |
 | Unit tests pass before push | Lefthook `pre-push` (target ≤ 60 s) |

@@ -86,3 +86,32 @@ test('refuses to start in production', async () => {
     process.env.NODE_ENV = before;
   }
 });
+
+test('tokens carry a stable object id (oid) that differs from sub, like Microsoft Entra ID (decided 2026-12-14)', () =>
+  withIssuer(async (issuer) => {
+    const claims = decode(issuer.tokenFor('test-user-a').split('.')[1]);
+    assert.equal(claims.oid, SEEDED_USERS['test-user-a'].oid);
+    assert.match(claims.oid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    assert.notEqual(claims.sub, claims.oid, 'sub is per app with Entra; the API must use oid');
+    const ids = Object.values(SEEDED_USERS).map((u) => u.oid);
+    assert.equal(new Set(ids).size, ids.length);
+  }));
+
+test('a local web app on another port can get a token (CORS, local only; phase C)', () =>
+  withIssuer(async (issuer) => {
+    const preflight = await fetch(`${issuer.issuerUrl}/token`, {
+      method: 'OPTIONS',
+      headers: { origin: 'http://localhost:5173', 'access-control-request-method': 'POST' },
+    });
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get('access-control-allow-origin'), '*');
+    assert.match(preflight.headers.get('access-control-allow-methods') ?? '', /POST/);
+    const res = await fetch(`${issuer.issuerUrl}/token`, {
+      method: 'POST',
+      headers: { origin: 'http://localhost:5173', 'content-type': 'application/x-www-form-urlencoded' },
+      body: 'username=test-user-a',
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('access-control-allow-origin'), '*');
+    assert.equal(res.headers.get('access-control-allow-credentials'), null, 'never with credentials');
+  }));

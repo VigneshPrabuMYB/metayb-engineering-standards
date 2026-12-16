@@ -12,7 +12,7 @@
 | `git.md` | Branch names, Conventional Commits that describe the work, small PRs |
 | `metayb-yml.md` | The project file `.metayb.yml` |
 | `format/<stack>/` | Formatter config (template default: Prettier) |
-| `testing-config/<stack>/` | Test-runner config with the 80% threshold (template default: Jest) |
+| `testing-config/<stack>/` | Test-runner config with the 80% threshold (template default: Vitest) |
 | `commitlint/` | Commit message rules |
 | `pr-template/` | PR template: ticket, spec PR link, entries touched, review report summaries, lead checklist |
 

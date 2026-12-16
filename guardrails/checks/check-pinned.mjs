@@ -1,6 +1,6 @@
 // npm run verify: every dependency is an exact version, and a lockfile is committed.
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -39,9 +39,34 @@ function checkOverrides(overrides, path, problems) {
   }
 }
 
+/**
+ * The folders of the npm workspaces (`"workspaces": ["apps/*", "tools/x"]`) that hold a package.json.
+ * @param {{ workspaces?: string[] | { packages?: string[] } }} rootPkg
+ * @param {{ exists: (path: string) => boolean, list: (dir: string) => string[] }} fs
+ */
+export function workspaceDirs(rootPkg, fs) {
+  const patterns = Array.isArray(rootPkg.workspaces) ? rootPkg.workspaces : (rootPkg.workspaces?.packages ?? []);
+  const dirs = [];
+  for (const pattern of patterns) {
+    const candidates = pattern.endsWith('/*') ? fs.list(pattern.slice(0, -2)).map((name) => `${pattern.slice(0, -2)}/${name}`) : [pattern];
+    for (const dir of candidates) if (fs.exists(`${dir}/package.json`)) dirs.push(dir);
+  }
+  return dirs.sort();
+}
+
+/** @param {{ file: string, pkg: object }[]} files root package.json first  @param {string[]} lockfiles at the root */
+export function pinnedProblemsAcross(files, lockfiles) {
+  return files.flatMap(({ file, pkg }, i) => checkPinned(pkg, i === 0 ? lockfiles : LOCKFILES).map((p) => `${file}: ${p}`));
+}
+
 function main() {
-  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-  const problems = checkPinned(pkg, LOCKFILES.filter((name) => existsSync(name)));
+  const root = JSON.parse(readFileSync('package.json', 'utf8'));
+  const dirs = workspaceDirs(root, { exists: existsSync, list: (dir) => (existsSync(dir) ? readdirSync(dir) : []) });
+  const files = [
+    { file: 'package.json', pkg: root },
+    ...dirs.map((dir) => ({ file: `${dir}/package.json`, pkg: JSON.parse(readFileSync(`${dir}/package.json`, 'utf8')) })),
+  ];
+  const problems = pinnedProblemsAcross(files, LOCKFILES.filter((name) => existsSync(name)));
   if (problems.length > 0) {
     console.error(`check-pinned:\n  ${problems.join('\n  ')}`);
     process.exit(1);

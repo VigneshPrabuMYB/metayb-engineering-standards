@@ -30,7 +30,7 @@ Never change the tier. The pod lead and a standards-group member set it; a lite 
 
 | Level | Boundaries | Where tested |
 |---|---|---|
-| **App level**, tested once | `auth` (every route requires login unless marked public), `limits` (global rate and body limits), `errors` (error format), `abuse` ("not found" = "not yours") | `test/app/`, tags `[app][<boundary>]` |
+| **App level**, tested once | `auth` (every route requires login unless marked public), `limits` (global rate and body limits), `errors` (error format), `abuse` ("not found" = "not yours") | `apps/api/test/app/`, tags `[app][<boundary>]` |
 | **Per operation, always** | `data-owner`, `roles`, `inputs`, `edge-cases`, `response` | the operation's boundary test file |
 | **Per operation, only when it differs from the app default** | `auth` (e.g. a public route), `limits` (its own limit), `errors` (its own error), `abuse` (e.g. login brute force) | the operation's boundary test file |
 | **When relevant** | `db-schema`, `integrations`, `uploads`, `audit`, `pii` | the operation's boundary test file |
@@ -51,6 +51,8 @@ Flow: **specify → approve → generate → red → green → refactor**.
 
 ## 3. Structure: one owner per concern
 
+The API lives in `apps/api/`; the paths below are inside it.
+
 | Concern | Only in | Never |
 |---|---|---|
 | Authentication, tokens, `authorize()` | `src/core/auth` | JWT, hashing or session libraries anywhere else; comparing user IDs by hand |
@@ -58,29 +60,45 @@ Flow: **specify → approve → generate → red → green → refactor**.
 | Environment and settings | `src/core/config` | `process.env` anywhere else |
 | Logging | `src/core/logging` | `console.log` or a second logger |
 | Errors | `src/core/errors` | Returning exception text or stack traces; swallowing errors |
-| Database | `src/core/db` + the feature's repository | String-built SQL; using the DB client directly in a controller or service |
+| Database | `src/core/db` + the feature's repository | String-built SQL; using the DB client directly in a route handler or service |
 | Outbound HTTP | `src/core/http` | `fetch`, `axios` or other HTTP clients in a feature |
-| Input validation | `src/core/validation` | Reading raw request input; accepting unknown fields |
+| Routing and input validation | `src/core/routing`, `src/core/validation` | Importing `express` in a feature; reading raw request input; accepting unknown fields |
 
+- A feature declares its routes as data with `defineFeature` and `route()` from core, and is listed in `src/app.ts`. It never sees `req` or `res`.
 - Features import core only from `src/core/index.ts` (the public entry).
+- `src/core` is managed by the standards (updated by `npm run standards:sync`): don't edit it for a feature. A new environment variable goes in `src/core/config/project.ts` (the project's own file) and `env.example`; code reads it as `config.project.<NAME>`. The web app's are in `apps/web/src/core/config/project.ts`, `VITE_` names only.
 - A feature never imports another feature's internals.
 - `src/shared/` holds pure helpers only: no I/O, config, logging, or imports from core or modules.
 
+**The web app** (`apps/web/`) has its own small core, with the same rules:
+
+| Concern | Only in | Never |
+|---|---|---|
+| Sign-in and tokens | `apps/web/src/core/auth` (the `AuthClient` interface) and the project's adapter chosen in `src/sign-in.ts` | Tokens in `localStorage` or `sessionStorage`; a sign-in library used outside the adapter |
+| Calling the API | `apps/web/src/core/api` (`createApiClient`) | `fetch` or HTTP libraries in a feature; using a response without its Zod schema |
+| Settings | `apps/web/src/core/config` | `import.meta.env` anywhere else; secrets in `VITE_` variables |
+
+- Pages live in `apps/web/src/features/<feature>/` and import the web core only from `src/core/index.ts`.
+- The interface restricts nothing on its own: every restriction also exists in the API.
+- Show user content as text; `dangerouslySetInnerHTML` only with sanitised HTML.
+
 ## 4. Security rules
 
-- Every route requires login. Public routes are marked public **and** justified in `APPLICATION.md`. The app-level route-table test fails on any unmarked open route.
-- **Authorization:** every non-public route has `@Action(<api id>)`; the feature's `<feature>.policy.ts` grants each role `own`, `tenant` or `any` (no row, no access); repositories take the `Scope` as their first parameter and filter with `ownerFilter(scope)`. Never check roles or compare user IDs by hand. "Not found" and "not yours" return the same response.
+- Every route requires login. A public route states why (`public: '<reason>'`), is justified in `APPLICATION.md` and is added to the public list in `test/app/auth.spec.ts`. The app refuses to start with a route that has neither an action nor a public reason.
+- **Authorization:** every non-public route names its API id (`action: '<api id>'`); the feature's `policy` grants each role `own`, `tenant` or `any` (no row, no access); repositories take the `Scope` as their first parameter and filter with `ownerFilter(scope)`. Never check roles or compare user IDs by hand. "Not found" and "not yours" return the same response.
+- Webhooks and services without a user token use a registered machine caller (`caller: '<name>'`), never a public route.
 - Owner fields (`ownerId`, `tenantId`, `createdBy`) come from the caller, never from input.
-- Validate every body, query and path parameter. Reject unknown and read-only fields.
+- Validate every body, query, path parameter and header a route reads, with `z.strictObject(...)` schemas on the route. Reject unknown and read-only fields. Data from a vendor (a webhook payload, an outbound response) gets a typed schema for the fields you use.
 - Never log or return passwords, tokens, keys or personal data beyond what the entry allows.
-- Never add `eslint-disable` or `@ts-ignore` for security or architecture rules.
+- Never add `eslint-disable` or `@ts-ignore` for security, architecture or size rules. The only way round one is an approved exception in `.metayb/exceptions.yml` that the developer records (you cannot edit it), cited on the line: `// eslint-disable-next-line <rule> -- EX-001 <why>`.
+- The security guidance is in `.metayb/security/` (principles, one page per area, Checkmarx coverage). Read the area pages a change touches.
 - Never weaken `src/core/security` defaults inside a feature. Changes go in `src/core/security` and need an approved exception (pod lead + standards-group member).
 
 ## 5. Secrets and protected files
 
 - Never write secrets, tokens, keys or passwords into any file. Use `env.example` for names and safe example values only.
 - Never create, read aloud or edit `.env` files.
-- Do not edit lockfiles, `.github/`, guardrail configs (`lefthook.yml`, `eslint.config.mjs`, `.dependency-cruiser.js`, `zap/`, `.metayb.yml`), AI-tool settings (`.claude/`, `.cursor/`, `.codex/`, `.agents/`, `.metayb/`), `AGENTS.md`, `CLAUDE.md`, `REVIEW.md` or `CODEOWNERS` unless the developer explicitly asks and confirms.
+- Do not edit lockfiles, `.github/`, guardrail configs (`lefthook.yml`, `eslint.config.mjs`, `.dependency-cruiser.cjs`, `zap/`, `.metayb.yml`), AI-tool settings (`.claude/`, `.cursor/`, `.codex/`, `.agents/`, `.metayb/`), `AGENTS.md`, `CLAUDE.md`, `REVIEW.md` or `CODEOWNERS` unless the developer explicitly asks and confirms.
 - Edit guards check every change before it is written. If one blocks you, do not try another way round it; tell the developer what was blocked and why.
 
 ## 6. Coding standards
@@ -99,7 +117,7 @@ Flow: **specify → approve → generate → red → green → refactor**.
 
 ## 8. Before a PR
 
-`pre-push` runs on every push and is fast: branch name, lint, architecture rules, unit tests. Before opening a PR, run in order:
+`pre-push` runs on every push and is fast: branch name, lint, architecture rules, and the unit tests this branch affects (`npm run verify` runs them all). Before opening a PR, run in order:
 
 1. `npm run verify`: all tests incl. boundary and `db-schema` tests on PostgreSQL (needs `docker compose up`), coverage ≥ 80%, dependency audit, licence check.
 2. `pre-pr-review`: spec drift, standards, security and VAPT checklist in one report, `reports/review/pre-pr-review.md`. During development you can run one section alone, e.g. `pre-pr-review spec`.
@@ -121,3 +139,5 @@ The commands live in `.metayb/ai-kit/commands/`. They are also installed as skil
 | `write-boundary-tests` | Turn pending tests into real failing tests |
 | `pre-pr-review` | Review the branch: spec drift, standards, security, VAPT checklist (or one section) |
 | `pr-description` | Fill the PR template |
+| `vet-dependency` | Vet a package before adding or upgrading it (never installs it) |
+| `security-audit` | Weekly whole-repository security audit, `docs/security/audits/<date>.md` |

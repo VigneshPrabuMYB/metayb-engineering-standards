@@ -85,5 +85,5 @@ All errors use one shape, produced only by the global handler in `core/errors` (
 
 ## Documentation
 
-- Every endpoint appears in the generated OpenAPI spec (NestJS decorators). The spec is generated from code, not written by hand.
+- Every endpoint appears in the generated OpenAPI spec, generated from the route table and its Zod schemas, never written by hand (the generator is built with the ZAP scan, R17 phase D).
 - The OpenAPI spec and `APPLICATION.md` must agree; `pre-pr-review spec` reports drift.

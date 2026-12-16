@@ -1,0 +1,30 @@
+// Database schema (DATA-AND-DATABASE.md). Every owned table has ownerId (and tenantId when tenants
+// are used), createdAt, updatedAt and deletedAt, plus an index on ownerId.
+// The connection URL is in prisma.config.ts (DATABASE_URL), never here.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// notes: the template's worked example (APPLICATION.md, Notes). Limits are also enforced by CHECK
+// constraints in the migration (title 1-200 characters after trimming, body up to 10,000, version >= 1).
+model Note {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId   String    @map("owner_id")
+  title     String    @db.VarChar(200)
+  body      String    @default("")
+  version   Int       @default(1)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([ownerId, createdAt, id])
+  @@map("notes")
+}

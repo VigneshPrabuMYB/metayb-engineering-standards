@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 const TODO = /\b(?:it|test|describe)\.todo\s*\(/;
 const TEST_FILE = /\.(?:spec|test)\.[cm]?[jt]s$/;
-const SKIP_DIRS = new Set(['node_modules', 'dist', 'generated', 'coverage', 'reports']);
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'generated', 'coverage', 'reports', '.git', '.metayb']);
 
 /** @param {{ path: string, text: string }[]} files  @returns {string[]} "path:line" for each todo test */
 export function findTodoTests(files) {
@@ -30,7 +30,7 @@ function* testFiles(dir) {
 }
 
 function main() {
-  const files = ['src', 'test'].flatMap((dir) => [...testFiles(dir)]).map((path) => ({ path, text: readFileSync(join(path), 'utf8') }));
+  const files = [...testFiles('.')].map((path) => ({ path, text: readFileSync(join(path), 'utf8') }));
   const found = findTodoTests(files);
   if (found.length > 0) {
     console.error(`check-todo-tests: pending tests must be written before a PR (write-boundary-tests):\n  ${found.join('\n  ')}`);

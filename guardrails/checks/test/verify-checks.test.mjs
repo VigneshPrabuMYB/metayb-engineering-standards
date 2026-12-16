@@ -156,3 +156,128 @@ test('verify: runs every step, reports each result and fails if any step failed'
     ],
   );
 });
+
+// ---------- TLS settings outside the code (from the MYB SD toolkit's tls-config guard) ----------
+
+import { tlsProblems } from '../check-tls.mjs';
+
+test('tls: TLS checking switched off in scripts, env examples, Docker, YAML or .npmrc fails', () => {
+  const off = ['NODE', 'TLS', 'REJECT', 'UNAUTHORIZED'].join('_'); // built at runtime, like test secrets
+  const files = [
+    { path: 'package.json', text: `{\n  "scripts": { "start": "${off}=0 node dist/main.js" }\n}` },
+    { path: 'apps/api/package.json', text: `{ "scripts": { "dev": "node x.js" } }` },
+    { path: '.npmrc', text: 'save-exact=true\nstrict-ssl=false\n' },
+    { path: 'apps/api/env.example', text: `PORT=3000\n${off}=0\n` },
+    { path: 'docker-compose.yml', text: `services:\n  api:\n    environment:\n      ${off}: "0"\n` },
+    { path: 'Dockerfile', text: `ENV ${off}=1\n` },
+    { path: 'src/client.ts', text: `process.env.${off} = '0';` }, // code: the lint rule's job
+    { path: 'node_modules/x/package.json', text: `"${off}=0"` },
+  ];
+  assert.deepEqual(
+    tlsProblems(files).map((p) => p.split('  ')[0]),
+    ['package.json:2', '.npmrc:2', 'apps/api/env.example:2', 'docker-compose.yml:4'],
+  );
+});
+
+// ---------- dependency policy: banned packages, floors, shadowed built-ins ----------
+
+import { dependencyPolicyProblems } from '../check-dependency-policy.mjs';
+
+const POLICY = {
+  vetted_on: '2026-12-07',
+  banned: { xlsx: 'SheetJS: frozen on npm with known vulnerabilities' },
+  floors: { multer: '2.5.0', axios: '1.21.0' },
+  shadows_builtin: ['crypto', 'fs'],
+};
+
+// Workspaces: the root and apps/api declare dependencies; everything installed is under node_modules/.
+const POLICY_LOCK = {
+  lockfileVersion: 3,
+  packages: {
+    '': { name: 'app', workspaces: ['apps/*'], devDependencies: { prettier: '3.0.0' } },
+    'apps/api': { name: 'api', dependencies: { multer: '2.4.0', crypto: '1.0.1', reporter: '1.0.0' } },
+    'node_modules/api': { resolved: 'apps/api', link: true },
+    'node_modules/multer': { version: '2.4.0' },
+    'node_modules/crypto': { version: '1.0.1' },
+    'node_modules/reporter': { version: '1.0.0', dependencies: { xlsx: '0.18.5', axios: '1.22.0' } },
+    'node_modules/reporter/node_modules/xlsx': { version: '0.18.5' },
+    'node_modules/axios': { version: '1.22.0' },
+    'node_modules/other/node_modules/axios': { version: '1.20.0' },
+    'node_modules/prettier': { version: '3.0.0', dev: true },
+  },
+};
+
+test('dependency policy: banned and below-floor packages fail anywhere in the tree; shadowing only for direct ones', () => {
+  const { problems } = dependencyPolicyProblems({ lock: POLICY_LOCK, policy: POLICY, exceptions: [], today: new Date('2026-12-14') });
+  assert.deepEqual(problems.sort(), [
+    "axios@1.20.0 (node_modules/other/node_modules/axios) is below the floor 1.21.0",
+    "crypto is a direct dependency that shadows a Node built-in module: use node:crypto",
+    "multer@2.4.0 (node_modules/multer) is below the floor 2.5.0",
+    "xlsx@0.18.5 (node_modules/reporter/node_modules/xlsx) is not allowed: SheetJS: frozen on npm with known vulnerabilities",
+  ]);
+});
+
+test('dependency policy: an exception needs a reason; old floors give a warning, not a failure', () => {
+  const exceptions = [{ package: 'xlsx', reason: 'read-only import of trusted files, reviewed' }, { package: 'crypto' }];
+  const { problems, warnings } = dependencyPolicyProblems({ lock: POLICY_LOCK, policy: POLICY, exceptions, today: new Date('2027-04-01') });
+  assert.ok(!problems.some((p) => p.startsWith('xlsx@')), 'excepted with a reason');
+  assert.ok(problems.includes('exception for crypto has no reason'));
+  assert.ok(problems.some((p) => p.startsWith('crypto is a direct dependency')), 'an exception without a reason does not apply');
+  assert.match(warnings.join(), /vetted on 2026-12-07, 115 days ago/);
+});
+
+test('dependency policy: the standards data file parses and lists what the check expects', async () => {
+  const { readYamlFile } = (await import('node:module')).createRequire(import.meta.url)('../lib/project.cjs');
+  const policy = readYamlFile(new URL('../../dependencies/policy.yml', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+  assert.match(policy.vetted_on, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(Object.keys(policy.banned).includes('xlsx'));
+  assert.equal(policy.floors.multer, '2.5.0');
+  assert.ok(policy.shadows_builtin.includes('crypto'));
+});
+
+// ---------- npm workspaces (R17: apps/api and apps/web in one template) ----------
+
+import { pinnedProblemsAcross, workspaceDirs } from '../check-pinned.mjs';
+
+const WORKSPACE_LOCK = {
+  lockfileVersion: 3,
+  packages: {
+    '': { name: 'app', workspaces: ['apps/*'], devDependencies: { eslint: '10.0.0' } },
+    'apps/api': { name: 'api', dependencies: { express: '5.0.0' }, devDependencies: { vitest: '5.0.0' } },
+    'apps/web': { name: 'web', dependencies: { react: '19.0.0' } },
+    'node_modules/api': { resolved: 'apps/api', link: true },
+    'node_modules/web': { resolved: 'apps/web', link: true },
+    'node_modules/express': { version: '5.0.0', dependencies: { qs: '6.0.0' } },
+    'node_modules/qs': { version: '6.0.0' },
+    'apps/web/node_modules/react': { version: '19.0.0' },
+    'node_modules/vitest': { version: '5.0.0', dev: true },
+    'node_modules/eslint': { version: '10.0.0', dev: true },
+  },
+};
+
+test('licences: with workspaces, every workspace production dependency is checked; dev tools are not', () => {
+  assert.deepEqual([...productionPackages(WORKSPACE_LOCK).keys()].sort(), [
+    'apps/web/node_modules/react',
+    'node_modules/express',
+    'node_modules/qs',
+  ]);
+});
+
+test('pinned: every workspace package.json is checked, and problems name the file', () => {
+  const files = [
+    { file: 'package.json', pkg: { devDependencies: { eslint: '10.0.0' }, workspaces: ['apps/*'] } },
+    { file: 'apps/api/package.json', pkg: { dependencies: { express: '^5.0.0' } } },
+    { file: 'apps/web/package.json', pkg: { dependencies: { react: '19.0.0' } } },
+  ];
+  assert.deepEqual(pinnedProblemsAcross(files, ['package-lock.json']), [
+    'apps/api/package.json: dependencies.express: "^5.0.0" is not an exact version (use npm install --save-exact)',
+  ]);
+  assert.deepEqual(pinnedProblemsAcross(files.slice(0, 1), []), ['package.json: no lockfile: run npm install and commit package-lock.json']);
+});
+
+test('pinned: workspace globs expand to the folders that have a package.json', () => {
+  const exists = (p) => ['apps/api/package.json', 'apps/web/package.json', 'tools/x/package.json'].includes(p);
+  const list = (dir) => (dir === 'apps' ? ['api', 'web', 'notes.md'] : []);
+  assert.deepEqual(workspaceDirs({ workspaces: ['apps/*', 'tools/x'] }, { exists, list }), ['apps/api', 'apps/web', 'tools/x']);
+  assert.deepEqual(workspaceDirs({}, { exists, list }), []);
+});

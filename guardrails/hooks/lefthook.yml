@@ -3,7 +3,7 @@
 #
 #   pre-commit  seconds, staged files only: secrets (Gitleaks), banned files, format, lint
 #   commit-msg  Conventional Commit that describes the actual work
-#   pre-push    target <= 60 s, no Docker: branch name, lint, architecture, unit tests
+#   pre-push    target <= 60 s, no Docker: branch name, lint, architecture, the unit tests this branch affects
 #
 # Full tests, coverage, audit and licences run in `npm run verify` before a PR.
 # Skipping hooks (--no-verify) is not allowed (AGENTS.md rule 7); verify is the evidence.
@@ -37,5 +37,6 @@ pre-push:
       run: npm run --silent lint
     - name: architecture
       run: npm run --silent arch
+    # Only the unit tests affected since the base branch (decided 2026-12-15); verify runs them all.
     - name: unit tests
-      run: npm run --silent test:unit
+      run: node .metayb/checks/check-unit-changed.mjs

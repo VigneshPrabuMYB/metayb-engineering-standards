@@ -1,2 +1,6 @@
-# Master ZAP rules: rule id, IGNORE/WARN/FAIL, reason.
-# TODO(M2): write this file.
+# ZAP rules for npm run scan. One line per rule: <rule id><TAB><IGNORE|WARN|FAIL><TAB><reason>.
+# Default (no line here): High and Medium findings FAIL; Low and Informational WARN (decided 2026-12-15).
+#   IGNORE  a reviewed false positive; WARN  an accepted Medium risk. Both cite a live exception for
+#           zap:<rule id> from .metayb/exceptions.yml in the reason (EX-NNN), or the scan stops.
+#   FAIL    a Low finding that must still fail.
+# Changes need a pod lead and a standards-group member (zap/ is a protected path).

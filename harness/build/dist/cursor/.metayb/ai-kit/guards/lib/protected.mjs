@@ -11,6 +11,7 @@ export const PROTECTED_NAMES = new Set([
   'lefthook.yml',
   'eslint.config.mjs',
   '.dependency-cruiser.js',
+  '.dependency-cruiser.cjs',
   '.metayb.yml',
   'CODEOWNERS',
   'AGENTS.md',
