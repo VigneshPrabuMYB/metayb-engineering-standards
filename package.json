@@ -1,6 +1,9 @@
 {
   "name": "metayb-engineering-standards",
   "version": "0.1.0",
+  "bin": {
+    "metayb": "harness/cli/metayb.mjs"
+  },
   "private": true,
   "description": "Metayb engineering standards: guidelines, guardrails, harness, coding standards and governance for new projects.",
   "engines": {
@@ -9,6 +12,6 @@
   "scripts": {
     "build": "node harness/build/assemble.mjs",
     "check": "node harness/build/assemble.mjs --check",
-    "test": "node --test \"guardrails/guards/test/*.test.mjs\" \"guardrails/checks/test/*.test.mjs\" \"guardrails/test-auth/test/*.test.mjs\" \"harness/build/test/*.test.mjs\" \"guardrails/lint/*/test/*.test.mjs\" \"guardrails/arch/*/test/*.test.mjs\" \"coding-standards/commitlint/test/*.test.mjs\""
+    "test": "node --test \"guardrails/guards/test/*.test.mjs\" \"guardrails/checks/test/*.test.mjs\" \"guardrails/test-auth/test/*.test.mjs\" \"harness/build/test/*.test.mjs\" \"guardrails/lint/*/test/*.test.mjs\" \"guardrails/arch/*/test/*.test.mjs\" \"harness/generator/test/*.test.mjs\" \"guardrails/zap/test/*.test.mjs\" \"harness/cli/test/*.test.mjs\" \"coding-standards/commitlint/test/*.test.mjs\""
   }
 }

@@ -9,8 +9,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const TEMPLATE = join(ROOT, 'templates', 'node-nestjs');
-const skip = !existsSync(join(TEMPLATE, 'node_modules', '@commitlint', 'lint')) && 'run `npm ci` in templates/node-nestjs first';
+const TEMPLATE = join(ROOT, 'templates', 'express-react');
+const skip = !existsSync(join(TEMPLATE, 'node_modules', '@commitlint', 'lint')) && 'run `npm ci` in templates/express-react first';
 
 let check;
 

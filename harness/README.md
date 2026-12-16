@@ -35,4 +35,4 @@ The four separate review commands of M1 (`sync-spec`, `standards-check`, `securi
 - **One source, per-tool builds.** Commands are written once and become skills everywhere: the Claude Code plugin (`/metayb:<command>`), and `.agents/skills/<command>/SKILL.md` in every project, which Cursor and Codex both read. The Markdown is also copied to `.metayb/ai-kit/commands/` so any tool can follow it directly.
 - **Guards run in every tool's pre-edit hook:** Claude Code plugin `hooks/hooks.json` (`Edit|Write`), Cursor `.cursor/hooks.json` (`preToolUse` on `Write`/`Delete`, fail closed), Codex `.codex/hooks.json` (`apply_patch|Edit|Write`). The scripts ship in the plugin and in `.metayb/ai-kit/guards/`.
 - **Cursor is now Grok Build** (renamed 2026-11-30); it still uses the `.cursor/` paths.
-- **React front-end template: later**, after node-nestjs (see `docs/ADD-A-STACK.md`).
+- **One template, `express-react`** (PLAN R17): npm workspaces with the Express API in `apps/api` and the React app in `apps/web`. The NestJS template was removed after the Express API passed the same tests (2026-12-14); it remains in Git history.

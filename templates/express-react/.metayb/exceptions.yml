@@ -1,0 +1,21 @@
+# The project's exceptions register (governance/exceptions.md in the standards). Project-owned: the
+# standards never overwrite it. Changes need a pod lead + a standards-group member (protected path).
+#
+# One entry per approved exception, at most 90 days. Lint, the licence check and the ZAP scan accept
+# a finding only when it cites a live id, e.g.  // eslint-disable-next-line no-console -- EX-001
+#
+#   - id: EX-001                                  # EX-NNN, never reused
+#     rule: eslint:security/detect-object-injection   # eslint:<rule> | licence:<package> | zap:<rule id> | standard:<what>
+#     files:                                      # eslint: the files (or folders ending in /) it covers
+#       - apps/api/src/modules/example/lookup.ts
+#     licence: MPL-2.0                            # licence: only
+#     reason: why the rule cannot be met here
+#     fix_plan: how and when it will be met
+#     adr: docs/adr/0007-example.md               # optional: the security ADR for an accepted risk
+#     approved_by:
+#       - <pod lead>
+#       - <standards-group member>
+#     approved_on: 2026-12-15
+#     expires: 2027-03-15                         # at most 90 days after approved_on
+
+exceptions:

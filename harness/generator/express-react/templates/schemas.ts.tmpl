@@ -1,0 +1,5 @@
+// Request schemas for __feature__ (APPLICATION.md, Inputs). Strict: unknown and read-only fields are refused.
+
+import { z } from 'zod';
+
+export const __FeaturePascal__Id = z.strictObject({ id: z.uuid() });

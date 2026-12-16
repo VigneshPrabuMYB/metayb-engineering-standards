@@ -10,11 +10,11 @@ Each product currently gets 25–30 findings from external VAPT. Most come from 
 
 The standards fix **outcomes** (where each concern lives and what it must do) and the **checks** that prove them. They never require a library.
 
-- Every library and tool the template ships is a **template default**: the ORM (Prisma), PostgreSQL, input validation (class-validator), security headers (helmet), rate limits (throttler), the logger, the test runner (Jest), Lefthook, ESLint, Prettier, commitlint and dependency-cruiser.
+- Every library and tool the template ships is a **template default**: the web framework (Express), the ORM (Prisma), PostgreSQL, input validation (Zod), login (jose), security headers (helmet), the logger (pino), the test runner (Vitest), Lefthook, ESLint, Prettier, commitlint and dependency-cruiser.
 - A project may swap any of them. The swap needs **no exception and no approval for the choice itself**, as long as every rule below still holds and its check still runs.
 - Reviews of `src/core/**` judge whether the outcomes are met, never which library was picked.
 - Where a rule needs a property, it states the property, never a package: for example an algorithm allowlist for tokens, or Argon2id or scrypt for passwords.
-- To swap: change the code inside the owning `src/core/` folder, update the generator's templates (project-owned), and note the swap in the project README.
+- To swap: change the code inside the owning `src/core/` folder, list that folder under `project_owned` in `.metayb.yml` (so `npm run standards:sync` stops updating it), update the generator's templates (project-owned), and note the swap in the project README. `src/core` is otherwise managed by the standards: fixes reach projects through `sync` (decided 2026-12-15).
 
 ## Two tiers
 
@@ -68,7 +68,7 @@ Features (`src/modules/<feature>/`) import core only through `src/core/index.ts`
 
 ## Rule 5 · Secure defaults from day one
 
-The template ships working starter code in `src/core/security`: security headers, cookie flags, CORS allowlist, rate and request limits, CSRF where relevant, and generic error responses. The project owns this code after creation and may use any library for it (see "Rules, not libraries"). *Weakening* a default (a looser header, CORS, cookie or limit setting) needs an approved exception (`governance/exceptions.md`: pod lead + standards-group member), so the standards group sees every weakened default.
+The template ships working starter code in `src/core/security`: security headers, cookie flags, CORS allowlist, rate and request limits, CSRF where relevant, and generic error responses. It is managed by the standards like the rest of `src/core`, so fixes arrive through `sync`; most defaults are settings (allowed origins, limits), changed in the environment without touching the code. It can't be listed as `project_owned`. *Weakening* a default (a looser header, CORS, cookie or limit setting) needs an approved exception (`governance/exceptions.md`: pod lead + standards-group member), so the standards group sees every weakened default.
 
 *Why:* missing headers appear in about half of web VAPT reports; cookie flags in about a quarter.
 

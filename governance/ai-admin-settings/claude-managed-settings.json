@@ -1,1 +1,24 @@
-{}
+{
+  "extraKnownMarketplaces": {
+    "metayb-standards": {
+      "source": {
+        "source": "github",
+        "repo": "<org>/metayb-engineering-standards",
+        "ref": "v0.1.0"
+      },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "metayb@metayb-standards": true
+  },
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)"
+    ]
+  }
+}

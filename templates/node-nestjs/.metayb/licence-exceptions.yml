@@ -1,9 +1,0 @@
-# Production dependencies whose licence is not on .metayb/licences.yml but are accepted for this
-# project. Owned by the project; approved by the pod lead. One entry per package:
-#
-#   exceptions:
-#     - package: some-package
-#       licence: MPL-2.0                  # exactly as the package declares it
-#       reason: "why it is needed and why the licence is acceptable here"
-
-exceptions: []

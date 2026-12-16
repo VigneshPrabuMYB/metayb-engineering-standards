@@ -13,6 +13,7 @@
 //
 // Output is deterministic: same sources, same bytes. Line endings are always LF.
 
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -188,7 +189,48 @@ function templateFiles(kit, commands, stack) {
   files['.codex/hooks.json'] = codexHooks(kit);
   for (const c of commands) files[`${KIT_DIR}/commands/${c.name}.md`] = c.text;
   Object.assign(files, projectKit(kit, commands));
+  const { managedFolders = [], managedScripts = [], projectOwned = [] } = kit.templates[stack];
+  const scripts = Object.fromEntries(
+    managedScripts.map((pkg) => [pkg, JSON.parse(read(join('templates', stack, pkg))).scripts ?? {}]),
+  );
+  files['.metayb/managed.json'] = managedManifest(
+    { ...committedFiles(stack, managedFolders), ...files },
+    projectOwned,
+    scripts,
+  );
   return files;
+}
+
+// Files that live in the template itself (not copied from a pillar) but are managed: src/core of each
+// app (managedFolders in kit.json, decided 2026-12-15). Read as committed, with LF line endings.
+function committedFiles(stack, folders) {
+  const files = {};
+  const walk = (rel) => {
+    for (const entry of readdirSync(join(ROOT, 'templates', stack, rel), { withFileTypes: true })) {
+      const path = `${rel}${entry.name}`;
+      if (entry.isDirectory()) walk(`${path}/`);
+      else files[path] = read(join('templates', stack, path));
+    }
+  };
+  for (const folder of folders) walk(folder);
+  return files;
+}
+
+// The files the standards manage in a project, with content hashes: create copies this list, sync
+// compares it with the project's files to find local edits (R10, R18). Paths listed as projectOwned
+// in kit.json are the project's after creation and never synced (a folder ends with /). The scripts of
+// the package files in managedScripts are the standards' too: sync adds and updates them one by one,
+// leaving the project's own scripts and everything else in package.json alone (decided 2026-12-15).
+function managedManifest(files, projectOwned, scripts) {
+  const owned = (path) => projectOwned.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p));
+  const hashes = Object.fromEntries(
+    Object.keys(files)
+      .filter((path) => !owned(path))
+      .sort()
+      .map((path) => [path, createHash('sha256').update(files[path]).digest('hex')]),
+  );
+  const { version } = JSON.parse(read('package.json'));
+  return `${JSON.stringify({ standards_version: version, files: hashes, scripts }, null, 2)}\n`;
 }
 
 // ---------- plan: every output file and every folder that is fully generated ----------
@@ -207,7 +249,8 @@ export function buildPlan(kit = loadKit()) {
   for (const stack of Object.keys(kit.templates)) {
     add(`templates/${stack}`, templateFiles(kit, commands, stack));
     owned.push(`templates/${stack}/${KIT_DIR}`, `templates/${stack}/.agents/skills`);
-    for (const to of Object.keys(kit.templates[stack].copy)) if (to.endsWith('/')) owned.push(`templates/${stack}/${to.slice(0, -1)}`);
+    for (const to of Object.keys(kit.templates[stack].copy))
+      if (to.endsWith('/')) owned.push(`templates/${stack}/${to.slice(0, -1)}`);
   }
   outputs.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   return { outputs, owned };
@@ -266,7 +309,9 @@ function main() {
   if (process.argv.includes('--check')) {
     const problems = diffPlan(plan);
     if (problems.length) {
-      console.error(`assemble --check: ${problems.length} problem(s): generated output is out of date. Run: node harness/build/assemble.mjs`);
+      console.error(
+        `assemble --check: ${problems.length} problem(s): generated output is out of date. Run: node harness/build/assemble.mjs`,
+      );
       for (const p of problems) console.error(`  ${p}`);
       process.exit(1);
     }

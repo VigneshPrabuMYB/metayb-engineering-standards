@@ -1,0 +1,38 @@
+# Packages `npm audit` cannot see (security areas 07 and 12). Copied into every project as
+# .metayb/dependency-policy.yml; projects do not edit it. Checked by `npm run verify` (check:deps-policy)
+# across the whole installed tree. Origin: the MYB Secure Development Toolkit's dependency-policy guard.
+#
+# A dated snapshot: re-vet it (vet-dependency command, npm audit, the advisories) at least every 90 days
+# and update vetted_on. Older than 90 days gives a warning, not a failure.
+
+vetted_on: '2026-12-07'
+
+banned:
+  xlsx: 'SheetJS: the npm copy is frozen at 0.18.5 with known vulnerabilities; its fixes are not on npm'
+  node-xlsx: 'bundles SheetJS'
+  xlsx-js-style: 'a 2022 fork of SheetJS'
+  exceljs: 'known unfixed vulnerabilities in its latest release'
+
+# Lowest acceptable version; anything below has a known problem not (yet) in npm audit.
+floors:
+  multer: '2.5.0'
+  axios: '1.21.0'
+
+# Node built-in modules with no legitimate npm package of the same name. A direct dependency on one of
+# these names is a mistake or a typosquat: use node:<name>. Browser polyfills (buffer, events, util,
+# url, process, punycode, stream) are deliberately not listed.
+shadows_builtin:
+  - crypto
+  - zlib
+  - fs
+  - path
+  - http
+  - https
+  - child_process
+  - os
+  - net
+  - tls
+  - dns
+  - cluster
+  - http2
+  - worker_threads

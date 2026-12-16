@@ -6,11 +6,13 @@ The build copies this folder into each template as `test-auth/` (the `*.test.mjs
 
 ## Seeded users
 
-| Username | `sub` | Roles |
-|---|---|---|
-| `test-user-a` | `00000000-0000-4000-8000-0000000000a1` | `user` |
-| `test-user-b` | `00000000-0000-4000-8000-0000000000b2` | `user` |
-| `test-admin` | `00000000-0000-4000-8000-0000000000ad` | `admin` |
+| Username | `oid` (the user ID the API uses) | `sub` | Roles |
+|---|---|---|---|
+| `test-user-a` | `00000000-0000-4000-8000-0000000000a1` | `sub-test-user-a` | `user` |
+| `test-user-b` | `00000000-0000-4000-8000-0000000000b2` | `sub-test-user-b` | `user` |
+| `test-admin` | `00000000-0000-4000-8000-0000000000ad` | `sub-test-admin` | `admin` |
+
+Tokens carry both claims, with different values, as Microsoft Entra ID does (`sub` differs per app there). The API reads the user ID from `AUTH_USER_ID_CLAIM`, default `oid` (decided 2026-12-14).
 
 `test-user-a` and `test-user-b` exist to test data ownership: B must never see A's records.
 

@@ -5,7 +5,7 @@
 | Thing | Convention | Example |
 |---|---|---|
 | Folders | kebab-case | `order-items/` |
-| Files | kebab-case with a role suffix | `notes.controller.ts`, `notes.service.ts`, `notes.repository.ts`, `create-note.dto.ts`, `note.response.ts` |
+| Files | kebab-case with a role suffix | `notes.feature.ts`, `notes.service.ts`, `notes.repository.ts`, `notes.schemas.ts`, `notes.policy.ts` |
 | Boundary tests | `<feature>.<action>.boundary.spec.ts` | `notes.get.boundary.spec.ts` |
 | Unit tests | `<file>.spec.ts` next to the module's `test/` | `notes.service.spec.ts` |
 

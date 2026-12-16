@@ -1,7 +1,7 @@
 // npm run verify: every PRODUCTION dependency has a licence on the allowed list (decided 2026-12-09:
 // allow-list; production dependencies only, since dev tools are not shipped).
 //   allowed list:  .metayb/licences.yml            (from the standards; do not edit)
-//   exceptions:    .metayb/licence-exceptions.yml  (the project's own; package, licence, reason)
+//   exceptions:    .metayb/exceptions.yml, live entries with rule licence:<package> and licence: <found>
 
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const { readYamlFile } = require('./lib/project.cjs');
+const { loadRegister, liveEntries } = require('./lib/exceptions.cjs');
 
 // ---------- SPDX expressions: OR needs one allowed licence, AND needs all; WITH uses the base ----------
 
@@ -83,7 +84,11 @@ function resolve(packages, fromPath, name) {
 }
 
 function requiredDeps(entry, isRoot) {
-  const optionalPeers = new Set(Object.entries(entry.peerDependenciesMeta ?? {}).filter(([, m]) => m?.optional).map(([n]) => n));
+  const optionalPeers = new Set(
+    Object.entries(entry.peerDependenciesMeta ?? {})
+      .filter(([, m]) => m?.optional)
+      .map(([n]) => n),
+  );
   return [
     ...Object.keys(entry.dependencies ?? {}),
     ...Object.keys(entry.optionalDependencies ?? {}),
@@ -95,10 +100,11 @@ function requiredDeps(entry, isRoot) {
 export function productionPackages(lock) {
   const packages = lock.packages ?? {};
   const found = new Map();
-  const queue = [''];
+  // The root and every workspace (apps/api, apps/web): entries outside node_modules.
+  const queue = Object.keys(packages).filter((path) => !path.includes('node_modules/'));
   while (queue.length > 0) {
     const from = queue.shift();
-    for (const name of requiredDeps(packages[from] ?? {}, from === '')) {
+    for (const name of requiredDeps(packages[from] ?? {}, !from.includes('node_modules/'))) {
       let path = resolve(packages, from, name);
       if (path && packages[path].link) path = packages[path].resolved;
       if (!path || found.has(path) || !packages[path]) continue;
@@ -131,7 +137,8 @@ export function licenceProblems({ lock, allowed, exceptions, readPackageJson }) 
   const problems = [];
   const valid = [];
   for (const ex of exceptions ?? []) {
-    if (!ex?.reason || String(ex.reason).trim() === '') problems.push(`exception for ${ex?.package ?? '?'} has no reason (.metayb/licence-exceptions.yml)`);
+    if (!ex?.reason || String(ex.reason).trim() === '')
+      problems.push(`exception for ${ex?.package ?? '?'} has no reason (.metayb/licence-exceptions.yml)`);
     else valid.push(ex);
   }
   const seen = new Set();
@@ -151,13 +158,19 @@ export function licenceProblems({ lock, allowed, exceptions, readPackageJson }) 
 
 function main() {
   if (!existsSync('package-lock.json')) {
-    console.error('check-licences: needs package-lock.json. With another package manager, replace this check (PLAN R14).');
+    console.error(
+      'check-licences: needs package-lock.json. With another package manager, replace this check (PLAN R14).',
+    );
     process.exit(1);
   }
   const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
   const allowed = readYamlFile(join('.metayb', 'licences.yml')).allowed ?? [];
-  const exceptionsFile = join('.metayb', 'licence-exceptions.yml');
-  const exceptions = existsSync(exceptionsFile) ? readYamlFile(exceptionsFile).exceptions ?? [] : [];
+  // The register itself is checked by check-exceptions (fields, approvers, expiry).
+  const exceptions = liveEntries(loadRegister(), 'licence').map((e) => ({
+    package: e.target,
+    licence: e.licence,
+    reason: e.reason,
+  }));
   const readPackageJson = (path) => {
     const file = join(path, 'package.json');
     return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined;
@@ -166,7 +179,7 @@ function main() {
   if (problems.length > 0) {
     console.error(
       `check-licences: production dependencies with licences that are not allowed:\n  ${problems.join('\n  ')}\n` +
-        'Replace the package, or add an exception (package, licence, reason) to .metayb/licence-exceptions.yml for your pod lead to approve.',
+        'Replace the package, or record an approved exception (rule: licence:<package>, licence: <licence>) in .metayb/exceptions.yml (governance/exceptions.md).',
     );
     process.exit(1);
   }

@@ -6,7 +6,7 @@ Every project has `.metayb.yml` at its root. It records which standards version,
 
 ```yaml
 standards_version: 0.1.0    # release of metayb-engineering-standards the project's assembled files come from
-stack: node-nestjs          # template it was created from
+stack: express-react        # template it was created from
 tier: standard              # standard | lite. Set at creation by the pod lead + a standards-group member
 ticket_pattern: TODO        # each project sets it, e.g. '[A-Z][A-Z0-9]+-[0-9]+'; pre-push fails until set
 commands:
@@ -23,9 +23,11 @@ api_spec: APPLICATION.md
 | Key | Required | Used by |
 |---|---|---|
 | `standards_version` | yes | Upgrades: `npm run standards:sync -- <version>` (built in M3) refreshes the assembled files from that release and updates this value. See `governance/VERSIONING.md` |
+| `standards_repo` | yes | Where the standards come from, e.g. `github:<org>/metayb-engineering-standards`. `npm run standards:sync -- <version>` runs that release's `sync`. |
 | `stack` | yes | Commands and docs that differ per stack |
 | `tier` | yes | `standard` or `lite` (see `guidelines/STANDARDS.md`). Lite: only `data-owner` and `inputs` required per operation; entries may be in the code PR; `pre-pr-review` and ZAP optional. A lite project moves to standard before its first client release |
 | `ticket_pattern` | yes | Branch-name check in `pre-push`; commit footer |
+| `project_owned` | no | Folders inside `apps/api/src/core/` or `apps/web/src/core/` the project took over to swap a library (R14), e.g. `- apps/api/src/core/db/`. `npm run standards:sync` skips them and lists what it skipped; they stop getting standards fixes. Never `core/security/`. The weekly security audit lists them |
 | `commands.*` | yes | AI commands and hooks run these, so the same instructions work on every stack |
 | `api_spec` | yes | AI commands find the spec here |
 

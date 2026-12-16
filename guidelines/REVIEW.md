@@ -10,14 +10,14 @@ This file tells reviewers, human and AI, what a bad change looks like in this pr
 - An API without an approved `APPLICATION.md` entry, or a code PR merged before its spec PR
 - A boundary in the entry without a real test, or no `test:` commit before the code
 - A change to an app default (login, limits, error format) without updating the app-level tests in `test/app/`
-- A non-public route without `@Action()` and a policy row, or a query on owned data without the caller's `Scope` (`AUTHORIZATION.md`)
+- A non-public route without an `action` and a policy row, or a query on owned data without the caller's `Scope` (`AUTHORIZATION.md`)
 - "Not yours" answered differently from "not found"
 - A route that works without login and isn't marked and justified as public
 - Auth, env, HTTP, database or header/cookie code outside `src/core/`
 - A secret, token or `.env` file in the diff
 - Stack traces, exception text or internal fields in a response
 - Personal data logged, or returned beyond what the entry allows
-- `eslint-disable` / `@ts-ignore` on a security or architecture rule
+- `eslint-disable` / `@ts-ignore` on a security or architecture rule without a cited, approved exception (`-- EX-NNN`)
 - A schema change without a migration, or a constraint only in code
 
 ## Usually a blocker

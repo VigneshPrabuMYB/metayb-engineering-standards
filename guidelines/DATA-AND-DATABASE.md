@@ -44,7 +44,7 @@ Tables holding user-owned data also have `owner_id` (and `tenant_id` where the a
 
 ## Ownership and access
 
-- Every repository method on an owned table takes the caller's `Scope` (from `authorize`) as its first parameter and filters with `ownerFilter(scope)`: `findOwned(scope, id)`, never `findById(id)` followed by a check in the controller. There is no unscoped query method.
+- Every repository method on an owned table takes the caller's `Scope` (from `authorize`) as its first parameter and filters with `ownerFilter(scope)`: `findOwned(scope, id)`, never `findById(id)` followed by a check in the route handler. There is no unscoped query method.
 - `owner_id`, `tenant_id`, `created_by` are set from `scope.actor`, never from input.
 - This is what makes the `data-owner` boundary hold even if a route forgets a check. Full design: `AUTHORIZATION.md`.
 

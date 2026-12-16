@@ -52,8 +52,8 @@ paste the "verify summary" block here
 
 - [ ] None of the below
 - [ ] `src/core/**`, guardrail configs, `.metayb.yml` (need a standards-group member's review)
-- [ ] New or upgraded dependencies (pinned exactly; licence allowed or excepted in `.metayb/licence-exceptions.yml`)
-- [ ] A security default changed or a rule excepted (link the approved exception)
+- [ ] New or upgraded dependencies (pinned exactly; licence allowed or excepted in `.metayb/exceptions.yml`)
+- [ ] A security default changed or a rule excepted (the `EX-NNN` entry in `.metayb/exceptions.yml`, approved by a pod lead and a standards-group member)
 
 ## Lead checklist (pod lead only)
 

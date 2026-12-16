@@ -14,10 +14,12 @@
 const { createServer } = require('node:http');
 const { generateKeyPairSync, randomUUID, sign } = require('node:crypto');
 
+// oid: the stable user ID the API uses (AUTH_USER_ID_CLAIM, default oid, like Microsoft Entra ID).
+// sub: differs per app with Entra, so it is deliberately different here.
 const SEEDED_USERS = Object.freeze({
-  'test-user-a': Object.freeze({ sub: '00000000-0000-4000-8000-0000000000a1', roles: ['user'] }),
-  'test-user-b': Object.freeze({ sub: '00000000-0000-4000-8000-0000000000b2', roles: ['user'] }),
-  'test-admin': Object.freeze({ sub: '00000000-0000-4000-8000-0000000000ad', roles: ['admin'] }),
+  'test-user-a': Object.freeze({ oid: '00000000-0000-4000-8000-0000000000a1', sub: 'sub-test-user-a', roles: ['user'] }),
+  'test-user-b': Object.freeze({ oid: '00000000-0000-4000-8000-0000000000b2', sub: 'sub-test-user-b', roles: ['user'] }),
+  'test-admin': Object.freeze({ oid: '00000000-0000-4000-8000-0000000000ad', sub: 'sub-test-admin', roles: ['admin'] }),
 });
 
 const DEFAULT_AUDIENCE = 'metayb-api';
@@ -63,6 +65,7 @@ async function createIssuer(options = {}) {
       iss: overrides.issuer ?? issuerUrl,
       aud: overrides.audience ?? audience,
       sub: user.sub,
+      oid: user.oid,
       preferred_username: username,
       roles: overrides.roles ?? user.roles,
       iat: now,
@@ -88,8 +91,12 @@ async function createIssuer(options = {}) {
   };
 }
 
+// Local only: a web app on another localhost port (Vite on 5173) may call the issuer. Any origin, never
+// credentials; the issuer refuses to start in production and docker-compose binds it to 127.0.0.1.
+const CORS = { 'access-control-allow-origin': '*' };
+
 function send(res, status, body) {
-  res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+  res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...CORS });
   res.end(JSON.stringify(body));
 }
 
@@ -106,6 +113,10 @@ function readBody(req) {
 
 async function handle(req, res, ctx) {
   const url = new URL(req.url, 'http://localhost');
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, { ...CORS, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600' });
+    return res.end();
+  }
   if (req.method === 'GET' && url.pathname === '/.well-known/openid-configuration') {
     const iss = ctx.getIssuerUrl();
     return send(res, 200, { issuer: iss, jwks_uri: `${iss}/jwks`, token_endpoint: `${iss}/token`, id_token_signing_alg_values_supported: ['RS256'] });
