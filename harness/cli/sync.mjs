@@ -1,6 +1,6 @@
 // metayb sync: update a project to the standards version this command comes from (PLAN R10, R18).
-//   npx github:<org>/metayb-engineering-standards#<new tag> sync            shows the plan, writes nothing
-//   npx github:<org>/metayb-engineering-standards#<new tag> sync --apply    writes it
+//   npx github:VigneshPrabuMYB/metayb-engineering-standards#<new tag> sync            shows the plan, writes nothing
+//   npx github:VigneshPrabuMYB/metayb-engineering-standards#<new tag> sync --apply    writes it
 //
 // Only the files the standards manage change: the ones listed in .metayb/managed.json. That list
 // records each file's hash as the standards shipped it, so a file the project edited is found and the
@@ -13,6 +13,8 @@
 // .metayb.yml; sync then skips it and says so (decided 2026-12-15). core/security can't be listed:
 // changing a security default needs an exception (R11). Run by the developer, on a
 // chore/ branch, and reviewed like any change; CHANGELOG.md lists steps for project-owned files.
+// A project given the standards by `metayb add` may have kept its own copy of some files (a PR template,
+// AI-tool hook files): those are listed as `declined` in its managed.json and never synced.
 
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -118,6 +120,7 @@ export function planSync(project, source) {
   const before = manifestOf(project, project);
   const after = manifestOf(source, 'the new standards version');
   const owned = ownedFolders(project);
+  const declined = new Set(before.declined ?? []);
   const plan = {
     from: before.standards_version,
     to: after.standards_version,
@@ -130,6 +133,7 @@ export function planSync(project, source) {
   };
   const paths = [...new Set([...Object.keys(before.files), ...Object.keys(after.files)])].sort();
   for (const path of paths) {
+    if (declined.has(path)) continue;
     const local = readText(project, path);
     const shipped = before.files[path];
     const next = after.files[path];
@@ -188,7 +192,13 @@ function write(project, source, plan, overwrite) {
   }
   for (const path of plan.remove.filter((entry) => !SCRIPT_ENTRY.test(entry)))
     rmSync(join(project, path), { force: true });
-  writeFileSync(join(project, MANIFEST), readText(source, MANIFEST));
+  const next = JSON.parse(readText(source, MANIFEST));
+  const { declined } = manifestOf(project, project);
+  if (declined?.length) {
+    for (const path of declined) delete next.files[path];
+    next.declined = declined;
+  }
+  writeFileSync(join(project, MANIFEST), `${JSON.stringify(next, null, 2)}\n`);
   const yml = readText(project, '.metayb.yml');
   if (yml !== undefined) {
     writeFileSync(

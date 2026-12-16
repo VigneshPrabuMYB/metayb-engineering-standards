@@ -178,13 +178,18 @@ function copyEntries(to, from) {
     .map((file) => [`${to}${file.slice(from.replace(/\/$/, '').length + 1)}`, file]);
 }
 
-function templateFiles(kit, commands, stack) {
+// An "addon" kit (existing-node) is not a project: it is what `metayb add` puts into an existing one
+// (decided 2026-12-16). It ships no CLAUDE.md (add points the project's own at .metayb/AGENTS.md), its
+// own Cursor rule, and only the commands that fit a project not made from the template.
+function templateFiles(kit, allCommands, stack) {
+  const { addon = false, cursorRule = 'harness/tools/cursor/metayb.mdc', commands: only } = kit.templates[stack];
+  const commands = only ? allCommands.filter((c) => only.includes(c.name)) : allCommands;
   const files = {};
   for (const [to, from] of Object.entries(kit.templates[stack].copy)) {
     for (const [dest, src] of copyEntries(to, from)) files[dest] = read(src);
   }
-  files['CLAUDE.md'] = read('harness/tools/claude/CLAUDE.md');
-  files['.cursor/rules/metayb.mdc'] = read('harness/tools/cursor/metayb.mdc');
+  if (!addon) files['CLAUDE.md'] = read('harness/tools/claude/CLAUDE.md');
+  files['.cursor/rules/metayb.mdc'] = read(cursorRule);
   files['.cursor/hooks.json'] = cursorHooks(kit);
   files['.codex/hooks.json'] = codexHooks(kit);
   for (const c of commands) files[`${KIT_DIR}/commands/${c.name}.md`] = c.text;

@@ -79,6 +79,29 @@
         "apps/api/src/core/config/project.ts",
         "apps/web/src/core/config/project.ts"
       ]
+    },
+    "existing-node": {
+      "addon": true,
+      "cursorRule": "harness/tools/cursor/metayb-existing.mdc",
+      "commands": [
+        "pre-pr-review",
+        "pr-description",
+        "security-audit",
+        "vet-dependency"
+      ],
+      "copy": {
+        ".metayb/AGENTS.md": "guidelines/AGENTS-existing.md",
+        "lefthook.yml": "guardrails/hooks/lefthook-existing.yml",
+        "commitlint.config.cjs": "coding-standards/commitlint/commitlint.config.js",
+        ".github/pull_request_template.md": "coding-standards/pr-template/pull_request_template.md",
+        ".metayb/licences.yml": "guardrails/dependencies/licences.yml",
+        ".metayb/dependency-policy.yml": "guardrails/dependencies/policy.yml",
+        ".metayb/checks/": "guardrails/checks/",
+        ".metayb/security/": "guidelines/security/"
+      },
+      "managedScripts": [
+        "package.json"
+      ]
     }
   }
 }

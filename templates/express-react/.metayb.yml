@@ -2,7 +2,7 @@
 # Changes need 1 pod lead + 1 standards-group member. AI tools may not edit it.
 
 standards_version: 0.1.0 # changed only by npm run standards:sync
-standards_repo: github:<org>/metayb-engineering-standards # TODO(decide): where the standards repo lives
+standards_repo: github:VigneshPrabuMYB/metayb-engineering-standards # moves to the company org later; GitHub redirects the old address
 stack: express-react
 tier: standard # standard | lite. Set at creation by the pod lead + a standards-group member
 ticket_pattern: TODO # TODO(decide): regex for the ticket key, e.g. '[A-Z]+-[0-9]+'

@@ -1,7 +1,10 @@
 // npm run verify: every dependency is an exact version, and a lockfile is committed.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+
+const { applyBaseline, passLine } = createRequire(import.meta.url)('./lib/baseline.cjs');
 
 const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const LOCAL = /^(?:file|link|workspace):/;
@@ -66,12 +69,15 @@ function main() {
     { file: 'package.json', pkg: root },
     ...dirs.map((dir) => ({ file: `${dir}/package.json`, pkg: JSON.parse(readFileSync(`${dir}/package.json`, 'utf8')) })),
   ];
-  const problems = pinnedProblemsAcross(files, LOCKFILES.filter((name) => existsSync(name)));
+  const problems = applyBaseline(
+    'check-pinned',
+    pinnedProblemsAcross(files, LOCKFILES.filter((name) => existsSync(name))),
+  );
   if (problems.length > 0) {
     console.error(`check-pinned:\n  ${problems.join('\n  ')}`);
     process.exit(1);
   }
-  console.log('check-pinned: every dependency is pinned to an exact version.');
+  console.log(passLine('check-pinned', problems, 'every dependency is pinned to an exact version.'));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();

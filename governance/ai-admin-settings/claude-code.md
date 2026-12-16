@@ -4,7 +4,7 @@ Baseline settings (decided 2026-12-15): the Metayb plugin on for everyone, secre
 
 ## The settings
 
-`claude-managed-settings.json`, with `<org>` replaced and `ref` set to the current release tag:
+`claude-managed-settings.json`, with `repo` pointing at the standards repo and `ref` set to the current release tag:
 
 | Key | Does |
 |---|---|

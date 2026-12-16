@@ -57,5 +57,9 @@
     "lefthook@2.2.4": true,
     "prisma@7.10.1": true,
     "esbuild@0.28.2": true
+  },
+  "overrides": {
+    "effect": "3.22.6",
+    "minimatch": "11.0.10"
   }
 }
