@@ -113,7 +113,7 @@ test('draft entries: refused on the standard tier without --draft; marked DRAFT 
 
 test('refuses an incomplete entry, naming what is missing', () => {
   const cases = [
-    [entry(APPROVED, BULLETS), 'tasks.list', /No APPLICATION\.md entry has id: tasks\.list/],
+    [entry(APPROVED, BULLETS), 'tasks.list', /No APPLICATION\.md entry has id: tasks\.list.*write-spec/],
     [entry(APPROVED.replace('tests: apps', 'x: apps'), BULLETS), 'tasks.get', /tests/],
     [entry(APPROVED.replace(', response]', ']'), BULLETS), 'tasks.get', /response/],
     [entry(APPROVED.replace('edge-cases', 'edge-case'), BULLETS), 'tasks.get', /unknown boundary "edge-case"/],
@@ -148,6 +148,133 @@ test('lite tier: only data-owner and inputs are required', () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
     rmSync(standard, { recursive: true, force: true });
+  }
+});
+
+// ---- every kind of work gets a spec, not only APIs (decided 2026-12-16) ----
+
+const kindEntry = ({ heading, id, kind, boundaries, tests, bullets }) => `## Tasks
+
+### ${heading}
+
+\`\`\`yaml
+id: ${id}
+kind: ${kind}
+status: approved
+boundaries: [${boundaries.join(', ')}]
+spec_pr: https://example.invalid/pull/2
+tests: ${tests}
+approved_by: lead
+approved_on: 2026-12-16
+\`\`\`
+
+Purpose: ${heading}.
+
+${bullets.map(([label, text]) => `- **${label}:** ${text}`).join('\n')}
+`;
+
+const KINDS = [
+  {
+    heading: 'Page: Task list',
+    id: 'tasks.list-page',
+    kind: 'page',
+    boundaries: ['access', 'data', 'states'],
+    tests: 'apps/web/src/features/tasks/test/tasks.list-page.boundary.spec.tsx',
+    bullets: [
+      ['Access', 'signed-in users; others go to sign-in.'],
+      ['Data', 'calls tasks.list; shows title and due date.'],
+      ['States', 'loading, empty, error and forbidden each have a message.'],
+    ],
+  },
+  {
+    heading: 'Job: Close overdue tasks',
+    id: 'tasks.close-overdue',
+    kind: 'job',
+    boundaries: ['trigger', 'caller', 'data-owner', 'runs-once', 'failure'],
+    tests: 'apps/api/src/modules/tasks/test/tasks.close-overdue.boundary.spec.ts',
+    bullets: [
+      ['Trigger', 'every night at 02:00 UTC.'],
+      ['Caller', 'the scheduler machine caller.'],
+      ['Data owner', 'every tenant, one tenant per batch.'],
+      ['Runs once', 'a closed task is skipped; two runs never overlap.'],
+      ['Failure', 'retried 3 times, then an alert.'],
+    ],
+  },
+  {
+    heading: 'Data change: Fill empty task titles',
+    id: 'tasks.fill-titles',
+    kind: 'data-change',
+    boundaries: ['scope', 'runs-once', 'rollback', 'timing', 'approval'],
+    tests: 'apps/api/src/modules/tasks/test/tasks.fill-titles.boundary.spec.ts',
+    bullets: [
+      ['Scope', 'tasks with an empty title, about 2,000 rows.'],
+      ['Runs once', 'only rows still empty are changed.'],
+      ['Rollback', 'changed ids are saved first; a script restores them.'],
+      ['Timing', 'batches of 500, no lock over 1 s.'],
+      ['Approval', 'the pod lead runs it in production.'],
+    ],
+  },
+  {
+    heading: 'Integration: Calendar sync',
+    id: 'tasks.calendar-sync',
+    kind: 'integration',
+    boundaries: ['caller', 'inputs', 'outputs', 'failure', 'runs-once'],
+    tests: 'apps/api/src/modules/tasks/test/tasks.calendar-sync.boundary.spec.ts',
+    bullets: [
+      ['Caller', 'signed webhook in; our key from config out.'],
+      ['Inputs', 'typed schema for the event fields we use.'],
+      ['Outputs', 'title and due date only.'],
+      ['Failure', '5 s timeout, 3 retries, then queued.'],
+      ['Runs once', 'events are deduplicated by event id.'],
+    ],
+  },
+];
+
+test('every kind generates its pending, tagged tests in the right app; only a new API feature gets a skeleton', () => {
+  for (const k of KINDS) {
+    const root = project({ spec: kindEntry(k) });
+    try {
+      const result = run(root, k.id);
+      assert.deepEqual(result.created, [k.tests], k.kind);
+      const text = read(root, k.tests);
+      for (const tag of k.boundaries) assert.match(text, new RegExp(`it\\.todo\\(['"]\\[${k.id}\\]\\[${tag}\\] `), tag);
+      assert.match(text, new RegExp(`describe\\('${k.heading} \\(${k.id}\\)'`));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('each kind has its own required boundaries and tags; an entry without kind is an API', () => {
+  const job = KINDS[1];
+  const cases = [
+    [{ ...job, boundaries: job.boundaries.filter((t) => t !== 'runs-once') }, 'standard', /must include runs-once/],
+    [{ ...job, boundaries: [...job.boundaries, 'response'] }, 'standard', /unknown boundary "response" for a job/],
+    [{ ...job, kind: 'report' }, 'standard', /kind: must be one of api, page, job, data-change, integration/],
+    [
+      { ...KINDS[0], tests: 'apps/api/src/modules/tasks/test/tasks.list-page.boundary.spec.ts' },
+      'standard',
+      /tests: must be apps\/web/,
+    ],
+  ];
+  for (const [k, tier, message] of cases) {
+    const root = project({ tier, spec: kindEntry(k) });
+    try {
+      assert.throws(
+        () => run(root, k.id),
+        (e) => e instanceof GeneratorError && message.test(e.message),
+        String(message),
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+  const lite = project({ tier: 'lite', spec: kindEntry({ ...job, boundaries: ['trigger', 'runs-once'] }) });
+  try {
+    run(lite, job.id);
+    assert.equal((read(lite, job.tests).match(/it\.todo/g) ?? []).length, 2);
+  } finally {
+    rmSync(lite, { recursive: true, force: true });
   }
 });
 
@@ -187,13 +314,18 @@ test('generated files pass the template lint rules and Prettier', { skip: noInst
 
 test('the template notes entries generate one pending test per boundary, in the hand-built module shape', () => {
   const spec = readFileSync(join(TEMPLATE, 'APPLICATION.md'), 'utf8');
-  for (const id of ['notes.list', 'notes.get', 'notes.create', 'notes.update', 'notes.delete']) {
+  for (const id of ['notes.list', 'notes.get', 'notes.create', 'notes.update', 'notes.delete', 'notes.list-page']) {
     const root = project({ spec });
     try {
       const result = run(root, id);
       const boundaries = findEntryFields(spec, id).boundaries;
       assert.equal(
-        (read(root, `apps/api/src/modules/notes/test/${id}.boundary.spec.ts`).match(/it\.todo/g) ?? []).length,
+        (
+          read(
+            root,
+            result.created.find((f) => f.includes('/test/')),
+          ).match(/it\.todo/g) ?? []
+        ).length,
         boundaries.length,
         id,
       );

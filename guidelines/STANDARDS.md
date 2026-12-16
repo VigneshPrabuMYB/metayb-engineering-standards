@@ -29,7 +29,7 @@ Both tiers use the same `src/core`, AI edit guards and Git hooks, and both run t
 
 ## Rule 1 · Specify before you build
 
-Every API operation has an `APPLICATION.md` entry that states its boundaries (whose data, which roles, inputs, edge cases, response, anything that differs from the app defaults for login, limits, errors and abuse, and when relevant database, integrations, uploads, audit and personal data). The pod lead approves a feature's entries in **one spec PR per feature**, which merges before the code PR. Lite: the entries may be in the code PR. See `APPLICATION-MD.md`.
+Every piece of work has an `APPLICATION.md` entry that states its boundaries: each API operation (whose data, which roles, inputs, edge cases, response, anything that differs from the app defaults for login, limits, errors and abuse, and when relevant database, integrations, uploads, audit and personal data), and each page, background job, data change and integration with another system, with the boundaries of its kind. The pod lead approves a feature's entries in **one spec PR per feature**, which merges before the code PR. Lite: the entries may be in the code PR. See `APPLICATION-MD.md`.
 
 *Why:* most logic-class VAPT findings (IDOR, broken access control) are decisions nobody made explicitly.
 

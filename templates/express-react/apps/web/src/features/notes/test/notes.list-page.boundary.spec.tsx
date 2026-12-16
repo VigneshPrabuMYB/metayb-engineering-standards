@@ -74,22 +74,24 @@ const calls = (fetchFn: ReturnType<typeof vi.fn>) =>
 
 afterEach(cleanup);
 
-describe('NotesPage', () => {
-  it('asks the user to sign in, and calls nothing, when nobody is signed in', async () => {
+// Boundary tests for notes.list-page (Page: Notes list), from its APPLICATION.md entry.
+
+describe('Page: Notes list (notes.list-page)', () => {
+  it('[notes.list-page][access] asks the user to sign in, and calls nothing, when nobody is signed in', async () => {
     const fetchFn = fakeApi([]);
     show(fetchFn, signedIn(false));
     expect(screen.getByText('Sign in to see your notes.')).toBeTruthy();
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
-  it('lists the signed-in user’s notes, showing user text as text', async () => {
+  it('[notes.list-page][data] lists the signed-in user’s notes, showing user text as text', async () => {
     show(fakeApi([note(1), note(2, { title: '<img src=x onerror=alert(1)>' })]));
     expect(await screen.findByText('Note 1')).toBeTruthy();
     expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeTruthy();
     expect(document.querySelector('img')).toBeNull();
   });
 
-  it('creates a note and shows it', async () => {
+  it('[notes.list-page][inputs] creates a note and shows it', async () => {
     const fetchFn = fakeApi([]);
     show(fetchFn);
     await screen.findByText('No notes yet.');
@@ -101,7 +103,7 @@ describe('NotesPage', () => {
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({ title: 'Groceries', body: 'milk' });
   });
 
-  it('shows the API’s field errors next to the form', async () => {
+  it('[notes.list-page][inputs] shows the API’s field errors next to the form', async () => {
     const details = [{ field: 'title', issue: 'too_big' }];
     show(
       fakeApi([], (method) =>
@@ -116,7 +118,7 @@ describe('NotesPage', () => {
     expect(await screen.findByText('The request is invalid. (title: too_big)')).toBeTruthy();
   });
 
-  it('saves an edit with the version it read', async () => {
+  it('[notes.list-page][edge-cases] saves an edit with the version it read', async () => {
     const fetchFn = fakeApi([note(1)]);
     show(fetchFn);
     const item = (await screen.findByText('Note 1')).closest('li') as HTMLElement;
@@ -128,7 +130,7 @@ describe('NotesPage', () => {
     expect(JSON.parse(String(patch?.[1]?.body))).toEqual({ version: 1, title: 'Renamed' });
   });
 
-  it('explains a version conflict instead of overwriting someone else’s change', async () => {
+  it('[notes.list-page][edge-cases] explains a version conflict instead of overwriting someone else’s change', async () => {
     const conflict = json(409, {
       error: { code: 'version_conflict', message: 'The request conflicts with the current state.', errorId: 'e' },
     });
@@ -141,7 +143,7 @@ describe('NotesPage', () => {
     ).toBeTruthy();
   });
 
-  it('deletes a note', async () => {
+  it('[notes.list-page][data] deletes a note', async () => {
     const fetchFn = fakeApi([note(1), note(2)]);
     show(fetchFn);
     const item = (await screen.findByText('Note 1')).closest('li') as HTMLElement;
@@ -150,7 +152,7 @@ describe('NotesPage', () => {
     expect(calls(fetchFn)).toContain(`DELETE /v1/notes/${note(1).id}`);
   });
 
-  it('loads the next page with the cursor the API gave', async () => {
+  it('[notes.list-page][data] loads the next page with the cursor the API gave', async () => {
     const fetchFn = fakeApi([], (method, url) => {
       if (method !== 'GET') return undefined;
       return url.searchParams.get('cursor')
@@ -165,7 +167,7 @@ describe('NotesPage', () => {
     expect(calls(fetchFn)).toContain('GET /v1/notes?cursor=next-1');
   });
 
-  it('refuses an API answer that breaks the contract instead of showing it', async () => {
+  it('[notes.list-page][data] refuses an API answer that breaks the contract instead of showing it', async () => {
     show(
       fakeApi([], (method) =>
         method === 'GET'
@@ -175,5 +177,39 @@ describe('NotesPage', () => {
     );
     expect(await screen.findByText('Your notes could not be loaded.')).toBeTruthy();
     expect(screen.queryByText('leak')).toBeNull();
+  });
+
+  it('[notes.list-page][states] shows a loading message until the notes arrive', async () => {
+    let answer: (r: Response) => void = () => undefined;
+    const fetchFn = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve)));
+    show(fetchFn);
+    expect(screen.getByText('Loading notes…')).toBeTruthy();
+    await waitFor(() => expect(fetchFn).toHaveBeenCalled());
+    expect(screen.getByText('Loading notes…')).toBeTruthy();
+    await act(async () => answer(json(200, { data: [], page: { limit: 20, nextCursor: null } })));
+    expect(await screen.findByText('No notes yet.')).toBeTruthy();
+    expect(screen.queryByText('Loading notes…')).toBeNull();
+  });
+
+  it('[notes.list-page][states] shows a plain error, with no details, when the API fails', async () => {
+    const failure = json(500, {
+      error: { code: 'internal_error', message: 'Something went wrong.', errorId: 'e-123' },
+    });
+    show(fakeApi([], (method) => (method === 'GET' ? failure : undefined)));
+    expect(await screen.findByText('Your notes could not be loaded.')).toBeTruthy();
+    expect(screen.queryByText(/e-123|internal_error/)).toBeNull();
+  });
+
+  it('[notes.list-page][storage] keeps nothing in browser storage or the URL', async () => {
+    const url = window.location.href;
+    const fetchFn = fakeApi([note(1)]);
+    show(fetchFn);
+    await screen.findByText('Note 1');
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Groceries' } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add note' })));
+    await screen.findByText('Groceries');
+    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
+    expect(window.location.href).toBe(url);
   });
 });

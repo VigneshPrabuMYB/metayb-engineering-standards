@@ -1,8 +1,10 @@
-// new-module generator (harness/commands/new-module.md):  npm run gen -- <api id> [--draft]
-// Reads the operation's APPLICATION.md entry and writes, without overwriting anything:
-//   - apps/api/src/modules/<feature>/<feature>.feature.ts and .schemas.ts, if the feature is new;
-//   - apps/api/src/modules/<feature>/test/<id>.boundary.spec.ts: one pending (it.todo), tagged test
-//     per boundary in the entry, worded from the entry. write-boundary-tests turns them into real tests.
+// new-module generator (harness/commands/new-module.md):  npm run gen -- <spec id> [--draft]
+// Reads the APPLICATION.md entry and writes, without overwriting anything:
+//   - for a new API feature: apps/api/src/modules/<feature>/<feature>.feature.ts and .schemas.ts;
+//   - the entry's boundary test file: one pending (it.todo), tagged test per boundary in the entry,
+//     worded from the entry. write-boundary-tests turns them into real tests.
+// Every kind of work has a spec (decided 2026-12-16): api, page, job, data-change, integration. A page's
+// tests live in apps/web, every other kind's in apps/api. An entry without `kind:` is an API.
 // Refuses, naming the problem, an entry that is missing a field or a boundary line, and a draft entry
 // in a standard-tier project unless --draft is given (the output is then marked DRAFT).
 // The code templates in generator/templates/ belong to the project: edit them if you change libraries.
@@ -13,7 +15,8 @@ import { pathToFileURL } from 'node:url';
 
 export class GeneratorError extends Error {}
 
-const LABELS = {
+// The "- **Label:**" line that describes each boundary tag (guidelines/APPLICATION-MD.md).
+const LABEL = {
   auth: 'Callers',
   limits: 'Limits',
   errors: 'Errors',
@@ -28,12 +31,64 @@ const LABELS = {
   uploads: 'Uploads',
   audit: 'Audit',
   pii: 'Personal data',
+  access: 'Access',
+  data: 'Data',
+  states: 'States',
+  storage: 'Storage',
+  trigger: 'Trigger',
+  caller: 'Caller',
+  'runs-once': 'Runs once',
+  failure: 'Failure',
+  scope: 'Scope',
+  rollback: 'Rollback',
+  timing: 'Timing',
+  approval: 'Approval',
+  outputs: 'Outputs',
 };
-const REQUIRED = {
-  standard: ['data-owner', 'roles', 'inputs', 'edge-cases', 'response'],
-  lite: ['data-owner', 'inputs'],
+// Per kind: the tags it may use, and those required on each tier.
+export const KINDS = {
+  api: {
+    tags: [
+      'auth',
+      'limits',
+      'errors',
+      'abuse',
+      'data-owner',
+      'roles',
+      'inputs',
+      'edge-cases',
+      'response',
+      'db-schema',
+      'integrations',
+      'uploads',
+      'audit',
+      'pii',
+    ],
+    standard: ['data-owner', 'roles', 'inputs', 'edge-cases', 'response'],
+    lite: ['data-owner', 'inputs'],
+  },
+  page: {
+    tags: ['access', 'data', 'inputs', 'states', 'edge-cases', 'storage', 'pii'],
+    standard: ['access', 'data', 'states'],
+    lite: ['access', 'data'],
+  },
+  job: {
+    tags: ['trigger', 'caller', 'data-owner', 'runs-once', 'failure', 'limits', 'audit', 'pii'],
+    standard: ['trigger', 'caller', 'data-owner', 'runs-once', 'failure'],
+    lite: ['trigger', 'runs-once'],
+  },
+  'data-change': {
+    tags: ['scope', 'runs-once', 'rollback', 'timing', 'approval', 'audit', 'pii'],
+    standard: ['scope', 'runs-once', 'rollback', 'timing', 'approval'],
+    lite: ['scope', 'rollback'],
+  },
+  integration: {
+    tags: ['caller', 'inputs', 'outputs', 'failure', 'runs-once', 'limits', 'pii'],
+    standard: ['caller', 'inputs', 'outputs', 'failure', 'runs-once'],
+    lite: ['caller', 'inputs'],
+  },
 };
-const API_ID = /^([a-z][a-z0-9-]*)\.([a-z][a-z0-9-]*)$/;
+const SPEC_ID = /^([a-z][a-z0-9-]*)\.([a-z][a-z0-9-]*)$/;
 const HEADING = /^###\s+(GET|POST|PUT|PATCH|DELETE)\s+(\/v1\/\S*)\s*$/;
 
 function parseYaml(lines) {
@@ -74,11 +129,11 @@ export function findEntry(markdown, id) {
     }
     return { fields, heading, bullets };
   }
-  throw new GeneratorError(`No APPLICATION.md entry has id: ${id}. Draft it first with write-api-spec.`);
+  throw new GeneratorError(`No APPLICATION.md entry has id: ${id}. Draft it first with write-spec.`);
 }
 
 function bulletFor(bullets, tag) {
-  const label = LABELS[tag].toLowerCase();
+  const label = LABEL[tag].toLowerCase();
   const key = Object.keys(bullets).find((k) =>
     k
       .toLowerCase()
@@ -88,22 +143,51 @@ function bulletFor(bullets, tag) {
   return key === undefined ? undefined : bullets[key];
 }
 
-function checkEntry({ fields, heading, bullets }, { id, tier, draft }) {
-  const problems = [];
-  const [, feature] = API_ID.exec(id) ?? [];
-  if (!feature) problems.push(`id: "${id}" is not an API id like notes.get`);
-  const route = HEADING.exec(heading ?? '');
-  if (!route) problems.push('the ### heading must be "<METHOD> /v1/<path>"');
-  for (const key of ['status', 'boundaries', 'tests']) if (!fields[key]) problems.push(`${key}: is missing`);
-  const boundaries = Array.isArray(fields.boundaries) ? fields.boundaries : [];
-  for (const tag of boundaries) if (!LABELS[tag]) problems.push(`unknown boundary "${tag}"`);
-  for (const tag of REQUIRED[tier] ?? REQUIRED.standard) {
+/** Where an entry's boundary tests live: a page's in the web app, every other kind's in the API. */
+export const testsPath = (kind, feature, id) =>
+  kind === 'page'
+    ? `apps/web/src/features/${feature}/test/${id}.boundary.spec.tsx`
+    : `apps/api/src/modules/${feature}/test/${id}.boundary.spec.ts`;
+
+/** The heading: "<METHOD> /v1/<path>" for an API, "<Kind>: <name>" for the other kinds. */
+function checkHeading(kind, heading, problems) {
+  if (kind === 'api') {
+    const route = HEADING.exec(heading ?? '');
+    if (!route) problems.push('the ### heading must be "<METHOD> /v1/<path>"');
+    return route ? `${route[1]} ${route[2].replace(/\{([^}]+)\}/g, ':$1')}` : '';
+  }
+  const title = /^###\s+(.+?)\s*$/.exec(heading ?? '')?.[1];
+  if (!title) problems.push('the ### heading must name the work, e.g. "Page: Task list"');
+  return title ?? '';
+}
+
+function checkBoundaries(kind, boundaries, { tier, bullets }, problems) {
+  const rules = KINDS[kind];
+  for (const tag of boundaries)
+    if (!rules.tags.includes(tag))
+      problems.push(`unknown boundary "${tag}" for a${kind === 'api' || kind === 'integration' ? 'n' : ''} ${kind}`);
+  for (const tag of rules[tier] ?? rules.standard) {
     if (!boundaries.includes(tag)) problems.push(`boundaries: must include ${tag} (tier ${tier})`);
   }
-  for (const tag of boundaries.filter((t) => LABELS[t])) {
-    if (!bulletFor(bullets, tag)) problems.push(`boundary ${tag} needs a "- **${LABELS[tag]}:**" line`);
+  for (const tag of boundaries.filter((t) => rules.tags.includes(t))) {
+    if (!bulletFor(bullets, tag)) problems.push(`boundary ${tag} needs a "- **${LABEL[tag]}:**" line`);
   }
-  const expected = `apps/api/src/modules/${feature}/test/${id}.boundary.spec.ts`;
+}
+
+function checkEntry({ fields, heading, bullets }, { id, tier, draft }) {
+  const problems = [];
+  const [, feature] = SPEC_ID.exec(id) ?? [];
+  if (!feature) problems.push(`id: "${id}" is not a spec id like notes.get`);
+  const kind = fields.kind ?? 'api';
+  if (!KINDS[kind]) {
+    problems.push(`kind: must be one of ${Object.keys(KINDS).join(', ')}, not "${kind}"`);
+    throw new GeneratorError(`APPLICATION.md entry ${id} cannot be generated:\n  - ${problems.join('\n  - ')}`);
+  }
+  const title = checkHeading(kind, heading, problems);
+  for (const key of ['status', 'boundaries', 'tests']) if (!fields[key]) problems.push(`${key}: is missing`);
+  const boundaries = Array.isArray(fields.boundaries) ? fields.boundaries : [];
+  checkBoundaries(kind, boundaries, { tier, bullets }, problems);
+  const expected = testsPath(kind, feature, id);
   if (fields.tests && fields.tests !== expected) problems.push(`tests: must be ${expected}`);
   if (fields.status === 'approved') {
     for (const key of ['spec_pr', 'approved_by', 'approved_on']) if (!fields[key]) problems.push(`${key}: is missing`);
@@ -114,8 +198,9 @@ function checkEntry({ fields, heading, bullets }, { id, tier, draft }) {
     throw new GeneratorError(`APPLICATION.md entry ${id} cannot be generated:\n  - ${problems.join('\n  - ')}`);
   return {
     feature,
-    method: route[1],
-    path: route[2].replace(/\{([^}]+)\}/g, ':$1'),
+    kind,
+    title,
+    testsPath: expected,
     boundaries,
     isDraft: fields.status === 'draft' && tier !== 'lite',
   };
@@ -132,12 +217,12 @@ function testFile(id, op, bullets) {
     ? '// DRAFT: the APPLICATION.md entry is not approved yet; this code must not merge before it is.\n'
     : '';
   const todos = op.boundaries.map((tag) => `  it.todo(${literal(`[${id}][${tag}] ${bulletFor(bullets, tag)}`)});`);
-  return `${banner}// Boundary tests for ${id} (${op.method} ${op.path}), generated from its APPLICATION.md entry.
+  return `${banner}// Boundary tests for ${id} (${op.title}), generated from its APPLICATION.md entry.
 // write-boundary-tests turns each pending test into a real test that fails first (TDD.md).
 
 import { describe, it } from 'vitest';
 
-describe('${op.method} ${op.path} (${id})', () => {
+describe(${literal(`${op.title} (${id})`)}, () => {
 ${todos.join('\n')}
 });
 `;
@@ -158,10 +243,10 @@ export function generate({ root, id, draft = false, templates = join(root, 'gene
   const entry = findEntry(readFileSync(join(root, 'APPLICATION.md'), 'utf8'), id);
   const op = checkEntry(entry, { id, tier, draft });
   const moduleDir = `apps/api/src/modules/${op.feature}`;
-  const specPath = `${moduleDir}/test/${id}.boundary.spec.ts`;
+  const specPath = op.testsPath;
   if (existsSync(join(root, specPath))) throw new GeneratorError(`${specPath} already exists; nothing was changed.`);
   const files = { [specPath]: testFile(id, op, entry.bullets) };
-  const isNew = !existsSync(join(root, moduleDir, `${op.feature}.feature.ts`));
+  const isNew = op.kind === 'api' && !existsSync(join(root, moduleDir, `${op.feature}.feature.ts`));
   if (isNew) {
     files[`${moduleDir}/${op.feature}.feature.ts`] = fromTemplate(templates, 'feature.ts.tmpl', op.feature);
     files[`${moduleDir}/${op.feature}.schemas.ts`] = fromTemplate(templates, 'schemas.ts.tmpl', op.feature);
@@ -179,7 +264,7 @@ function main() {
   const args = process.argv.slice(2);
   const id = args.find((a) => !a.startsWith('--'));
   if (!id) {
-    console.error('Usage: npm run gen -- <api id> [--draft]   e.g. npm run gen -- notes.get');
+    console.error('Usage: npm run gen -- <spec id> [--draft]   e.g. npm run gen -- notes.get');
     process.exit(2);
   }
   try {

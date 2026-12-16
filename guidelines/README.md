@@ -8,7 +8,7 @@
 |---|---|---|
 | `AGENTS.md` | Rules for every AI tool: spec first, draft mode, use `core/`, tests first, never write secrets | Claude Code, Cursor, Codex (copied into every project) |
 | `STANDARDS.md` | One owner per concern (`src/core/*`), deny by default, `authorize()`, secure defaults | Everyone |
-| `APPLICATION-MD.md` | How to write an `APPLICATION.md` entry: fields, boundary tags, one spec PR per feature, draft mode, lite tier | Developers, pod leads, AI tools |
+| `APPLICATION-MD.md` | How to write an `APPLICATION.md` entry for each kind of work (API, page, job, data change, integration): fields, boundary tags, one spec PR per feature, draft mode, lite tier | Developers, pod leads, AI tools |
 | `AUTHORIZATION.md` | Deny by default; per-feature policy (action × role → own/tenant/any); scoped repositories; audited wider access; how `roles` and `data-owner` tests use it | Developers, pod leads, AI tools |
 | `TDD.md` | Specify → approve → red → green → refactor; app-level vs per-operation boundary tests; tagged test names; test-first evidence | Developers, AI tools |
 | `API-DESIGN.md` | REST naming, versioning, pagination, filtering, status codes, error response shape | Developers, AI tools |
@@ -27,7 +27,7 @@
 
 ### Draft mode (AI tools and developers)
 When asked to build an API that has no approved entry, the AI tool:
-1. drafts the entry with `status: draft` (using the `write-api-spec` command) and opens the spec PR;
+1. drafts the entry with `status: draft` (using the `write-spec` command) and opens the spec PR;
 2. may continue with tests and code on the feature branch, marked DRAFT;
 3. the code PR **cannot merge until the spec PR is approved and merged**. If the lead changes the spec, the tests and code are updated to match before merge.
 

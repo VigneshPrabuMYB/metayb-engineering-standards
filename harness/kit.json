@@ -7,7 +7,7 @@
   "commands": {
     "source": "harness/commands",
     "list": [
-      "write-api-spec",
+      "write-spec",
       "new-module",
       "write-boundary-tests",
       "pre-pr-review",
@@ -41,6 +41,7 @@
       "copy": {
         "AGENTS.md": "guidelines/AGENTS.md",
         "REVIEW.md": "guidelines/REVIEW.md",
+        ".metayb/spec-format.md": "guidelines/APPLICATION-MD.md",
         "lefthook.yml": "guardrails/hooks/lefthook.yml",
         "eslint.config.mjs": "guardrails/lint/express-react/eslint.config.mjs",
         ".prettierrc": "coding-standards/format/express-react/.prettierrc",
@@ -84,6 +85,8 @@
       "addon": true,
       "cursorRule": "harness/tools/cursor/metayb-existing.mdc",
       "commands": [
+        "write-spec",
+        "write-boundary-tests",
         "pre-pr-review",
         "pr-description",
         "security-audit",
@@ -91,6 +94,7 @@
       ],
       "copy": {
         ".metayb/AGENTS.md": "guidelines/AGENTS-existing.md",
+        ".metayb/spec-format.md": "guidelines/APPLICATION-MD.md",
         "lefthook.yml": "guardrails/hooks/lefthook-existing.yml",
         "commitlint.config.cjs": "coding-standards/commitlint/commitlint.config.js",
         ".github/pull_request_template.md": "coding-standards/pr-template/pull_request_template.md",

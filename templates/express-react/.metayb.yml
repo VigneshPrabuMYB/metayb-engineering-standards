@@ -17,4 +17,4 @@ commands:
   test: npm test
   verify: npm run verify
   scan: npm run scan
-api_spec: APPLICATION.md
+spec_file: APPLICATION.md

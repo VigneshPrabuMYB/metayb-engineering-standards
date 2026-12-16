@@ -8,6 +8,22 @@ Every change to the standards adds a line under `[Unreleased]` (`governance/RELE
 
 First release, to 4–5 pod leads; their feedback shapes the next versions.
 
+### Changed (same day: the `v0.1.0` tag was moved to include this)
+
+- **Spec every kind of work, not only APIs** (PLAN R23). `APPLICATION.md` entries have a `kind:`: `api` (the default, so existing entries need no change), `page`, `job`, `data-change` or `integration`, each with its own boundary tags (`guidelines/APPLICATION-MD.md`, shipped to projects as `.metayb/spec-format.md`).
+- The `write-api-spec` command is now **`write-spec`**: it asks which kinds of work the feature has and drafts an entry for each.
+- The generator (`npm run gen -- <spec id>`) writes pending tagged tests for every kind: a page's in `apps/web/src/features/<feature>/test/<id>.boundary.spec.tsx`, the others' in `apps/api`. `new-module`, `write-boundary-tests`, `pre-pr-review` and `pr-description` cover every kind.
+- Lint checks the names of page boundary tests (`[<spec id>][access|data|inputs|states|edge-cases|storage|pii]`) and accepts the job, data-change and integration tags in `apps/api`.
+- `check:todo` also finds pending tests in `.tsx` files.
+- Existing projects (`add`): spec-first for new features (old code needs no entries); `write-spec` and `write-boundary-tests` are added to the kit.
+- `.metayb.yml`: `api_spec` is renamed `spec_file` (commands still read the old name).
+
+### Upgrade steps
+
+- Projects that ran `add` or `create` before the tag moved: run `npm run standards:sync -- 0.1.0`. It removes `write-api-spec` and adds `write-spec` and `.metayb/spec-format.md`.
+- In `.metayb.yml`, rename `api_spec:` to `spec_file:` (optional; the old name still works).
+- New pages, jobs, data changes and integrations get `APPLICATION.md` entries from now on; existing work needs none.
+
 ### Added
 
 - Guidelines (`AGENTS.md`, API design, authorization, data, errors, logging, security principles and 13 area pages), guardrails (Git hooks, lint, architecture rules, dependency checks, ZAP scan, edit guards), the AI kit for Claude Code, Cursor and Codex, and governance (exceptions register, approved tools, versioning, releasing).

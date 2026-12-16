@@ -1,8 +1,8 @@
 # APPLICATION.md
 
-The living spec: one approved entry per API operation before it is built (`guidelines/APPLICATION-MD.md` in the standards repo, `.metayb/` in a project). AI tools read the entry before writing code.
+The living spec: one approved entry per piece of work before it is built: each API operation, page, background job, data change and integration (`guidelines/APPLICATION-MD.md` in the standards repo, `.metayb/spec-format.md` in a project). AI tools read the entry before writing code.
 
-The `notes` feature below is the **template's worked example** (PLAN R13): every operation was specified here first, then its boundary tests were written and seen failing, then the code was written. A new project keeps it as a reference or deletes it in one change: `apps/api/src/modules/notes/` and its entry in `FEATURES` (`apps/api/src/app.ts`), `apps/web/src/features/notes/` and `NotesPage` in `apps/web/src/app.tsx`, the `Note` model in `prisma/schema.prisma`, the `*_notes` migration folder (only before the first deployment; afterwards a new migration drops the table), and this section.
+The `notes` feature below is the **template's worked example** (PLAN R13): five API operations and the page that uses them. Every API operation was specified here first, then its boundary tests were written and seen failing, then the code was written. The page's entry was added when specs grew beyond APIs (PLAN R23); its tests describe the page as it was built. A new project keeps it as a reference or deletes it in one change: `apps/api/src/modules/notes/` and its entry in `FEATURES` (`apps/api/src/app.ts`), `apps/web/src/features/notes/` and `NotesPage` in `apps/web/src/app.tsx`, the `Note` model in `prisma/schema.prisma`, the `*_notes` migration folder (only before the first deployment; afterwards a new migration drops the table), and this section.
 
 ## Notes
 
@@ -121,3 +121,26 @@ Purpose: Delete a note (soft delete).
 - **Response:** 204, no body.
 - **Database (db-schema):** sets `deleted_at = now()`; the row stays. Hard delete is not offered.
 - **Integrations / uploads / audit / pii:** none.
+
+### Page: Notes list
+
+```yaml
+id: notes.list-page
+kind: page
+status: approved
+boundaries: [access, data, inputs, states, edge-cases, storage]
+spec_pr: template sample (PLAN R23)
+tests: apps/web/src/features/notes/test/notes.list-page.boundary.spec.tsx
+approved_by: standards group
+approved_on: 2026-12-16
+```
+
+Purpose: Show the signed-in user their notes, and let them add, rename and delete them.
+
+- **Access:** signed-in users only; a signed-out visitor sees "Sign in to see your notes." and the page calls no API. The API enforces the same rule (`notes.*` need login).
+- **Data:** calls `notes.list` (with the cursor the API gives, for "Load more"), `notes.create`, `notes.update` and `notes.delete`; shows each note's `title` and `body` as text. A response that breaks its schema is refused, not shown; owner IDs are never shown.
+- **Inputs:** title up to 200 characters, body up to 10,000 (the API's limits, re-checked there); the API's field errors are shown next to the form.
+- **States:** "Loading notes…" while loading; "No notes yet." when empty; "Your notes could not be loaded." when the API fails, with no error details.
+- **Edge cases:** a rename sends the `version` the page read; a 409 conflict shows "This note was changed somewhere else. Reload to see the latest version." instead of overwriting.
+- **Storage:** nothing is written to `localStorage`, `sessionStorage` or the URL; the token stays in memory (`apps/web/src/core/auth`).
+- **Personal data (pii):** none; notes hold no personal fields by design.

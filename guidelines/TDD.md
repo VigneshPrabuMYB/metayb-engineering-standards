@@ -1,6 +1,6 @@
 # TDD.md · Test-first development
 
-Every API is built test-first. The tests come from the approved `APPLICATION.md` entry, fail first, and define "done" before any code exists.
+Every piece of work is built test-first: each API operation, page, job, data change and integration. The tests come from the approved `APPLICATION.md` entry, fail first, and define "done" before any code exists.
 
 ## The flow
 
@@ -15,9 +15,9 @@ Every API is built test-first. The tests come from the approved `APPLICATION.md`
 
 | Step | Who / command | Result |
 |---|---|---|
-| Specify | Developer, `write-api-spec` | The feature's entries with `status: draft` |
+| Specify | Developer, `write-spec` | The feature's entries with `status: draft`, one per piece of work |
 | Approve | Pod lead, on the feature's spec PR | Entries `status: approved` |
-| Generate | `new-module` (runs the generator) | Module in the standard shape + one pending test per boundary in the entry |
+| Generate | `new-module` (runs the generator) | One pending test per boundary in the entry, plus the module for a new API feature |
 | Red | `write-boundary-tests` | Every pending test becomes a real test; all fail. Committed with type `test:` before any code |
 | Green | Developer + AI tool | Implement until all tests pass |
 | Refactor | Developer | Clean up; tests stay green; `pre-pr-review spec` shows no drift |
@@ -31,9 +31,9 @@ Some behaviour is the same for every route. It is proved **once, at app level**,
 | Level | Where | Tags | Proves |
 |---|---|---|---|
 | App | `test/app/*.spec.ts` | `[app][auth]`, `[app][limits]`, `[app][errors]`, `[app][abuse]` | Every route requires login unless marked public (a route-table test lists every route); global rate and body limits; the error format; "not found" and "not yours" give identical responses |
-| Operation | `src/modules/<feature>/test/<id>.boundary.spec.ts` | `[<id>][<boundary>]` | What is specific to this operation (below) |
+| Entry | `apps/api/src/modules/<feature>/test/<id>.boundary.spec.ts`; a page's in `apps/web/src/features/<feature>/test/<id>.boundary.spec.tsx` | `[<id>][<boundary>]` | What is specific to this entry (below) |
 
-Per operation:
+Per API operation:
 
 - **Always:** `data-owner`, `roles`, `inputs`, `edge-cases`, `response`.
 - **Only when the operation differs from the app default:** `auth` (e.g. a public route), `limits` (its own limit, e.g. login), `errors` (its own error), `abuse` (e.g. login brute force).
@@ -42,15 +42,24 @@ Per operation:
 
 The app-level tests ship with the template and grow only when an app default changes.
 
+Pages, jobs, data changes and integrations have their own tags (required ones per kind in `APPLICATION-MD.md`):
+
+- **Page:** `access`, `data`, `states`; when relevant `inputs`, `edge-cases`, `storage`, `pii`. Component tests with the API mocked at the fetch boundary.
+- **Job:** `trigger`, `caller`, `data-owner`, `runs-once`, `failure`; when relevant `limits`, `audit`, `pii`.
+- **Data change:** `scope`, `runs-once`, `rollback`, `timing`, `approval`; when relevant `audit`, `pii`. Run against PostgreSQL with seeded rows.
+- **Integration:** `caller`, `inputs`, `outputs`, `failure`, `runs-once`; when relevant `limits`, `pii`. The partner is faked at the HTTP boundary.
+
 ## Test naming and tags
 
-Every boundary test name starts with the API id (or `app`) and the boundary tag:
+Every boundary test name starts with the spec id (or `app`) and the boundary tag:
 
 ```ts
 it('[app][auth] rejects every non-public route without a token with 401', async () => { … });
 it('[notes.get][data-owner] returns 404 for another user\'s note', async () => { … });
 it('[notes.get][inputs] rejects a malformed id with 400', async () => { … });
 it('[notes.create][db-schema] rejects a title over 200 characters at the database', async () => { … });
+it('[notes.list-page][states] shows "No notes yet." when the list is empty', async () => { … });
+it('[notes.purge-deleted][runs-once] a second run the same day removes nothing', async () => { … });
 ```
 
 The tags let people and `pre-pr-review` see at a glance which boundaries are covered.
@@ -72,7 +81,20 @@ The tags let people and `pre-pr-review` see at a glance which boundaries are cov
 | `integrations` | Timeouts, retries, failure behaviour, only allowlisted URLs called |
 | `uploads` | Type and size limits; download access checked |
 | `audit` | Audited actions write the expected record |
-| `pii` | Personal fields masked in responses and logs as specified |
+| `pii` | Personal fields masked on screen, in responses and logs as specified |
+| `access` | Page: a user without the right is sent away and the page never calls the API for them |
+| `data` | Page: only the listed fields are shown; withheld fields never reach the screen |
+| `states` | Page: loading, empty, error, not found and forbidden each show their message |
+| `storage` | Page: nothing sensitive in `localStorage`, `sessionStorage`, the URL or the console |
+| `trigger` | Job: runs on its schedule or event; an unauthorised manual start is refused |
+| `caller` | Job: runs as its machine identity. Integration: a request without a valid signature or key is refused; our call carries the credential from config |
+| `runs-once` | Running twice, overlapping runs or a repeated event change nothing more |
+| `failure` | Timeouts and errors are retried or reported as stated; a half-finished run resumes or is undone |
+| `scope` | Data change: only the stated rows change |
+| `rollback` | Data change: the undo step restores the saved state |
+| `timing` | Data change: works in the stated batch size |
+| `approval` | Data change: refuses to run in production without the stated confirmation |
+| `outputs` | Integration: only the stated fields are sent |
 
 ## Rules
 

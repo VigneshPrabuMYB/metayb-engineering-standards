@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -94,6 +94,10 @@ test('every command file is in kit.json and the merged review commands are gone 
     .map((f) => f.slice(0, -3));
   assert.deepEqual([...files].sort(), [...kit.commands.list].sort());
   assert.equal(kit.commands.list.length, 7); // 5 from R3, plus security-audit and vet-dependency (R17)
+  // write-api-spec became write-spec: every kind of work gets a spec (R23).
+  assert.ok(kit.commands.list.includes('write-spec'));
+  assert.equal(kit.commands.list.includes('write-api-spec'), false);
+  assert.ok(existsSync(join(ROOT, 'templates/express-react/.metayb/spec-format.md')), 'the format ships to projects');
   for (const old of ['sync-spec', 'standards-check', 'security-review', 'vapt-check']) {
     assert.ok(![...byPath.keys()].some((p) => p.includes(`/${old}`)), old);
   }

@@ -4,7 +4,7 @@ Every express-react project has this shape: npm workspaces, the API in `apps/api
 
 ```
 <project>/
-├── APPLICATION.md            living API spec (guidelines/APPLICATION-MD.md)
+├── APPLICATION.md            living spec: APIs, pages, jobs, data changes, integrations (guidelines/APPLICATION-MD.md)
 ├── REVIEW.md                 what failure looks like here (guidelines/REVIEW.md)
 ├── AGENTS.md  CLAUDE.md  .cursor/  .codex/  .agents/skills/  .metayb/ai-kit/   AI tool rules, commands, guards
 ├── .metayb.yml               project file (metayb-yml.md)

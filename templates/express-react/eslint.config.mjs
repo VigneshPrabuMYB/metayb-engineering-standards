@@ -425,9 +425,11 @@ const WEB_FETCH_BAN = {
 };
 const TESTS = [`${API}/src/**/test/**/*.ts`, `${API}/src/**/*.spec.ts`, `${API}/test/**/*.ts`];
 
-// Boundary tags (coding-standards/testing.md). App-level tests use only the app tags.
+// Boundary tags (coding-standards/testing.md, APPLICATION-MD.md). App-level tests use only the app
+// tags. Every kind of work has a spec (decided 2026-12-16): APIs, jobs, data changes and integrations
+// are tested in the API, pages in the web app; each set below is what that app's tests may use.
 const APP_TAGS = ['auth', 'limits', 'errors', 'abuse'];
-const TAGS = [
+const API_TAGS = [
   ...APP_TAGS,
   'data-owner',
   'roles',
@@ -440,8 +442,14 @@ const TAGS = [
   'audit',
   'pii',
 ];
-const API_ID = '[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*'; // <feature>.<action>, e.g. notes.get
-const OPERATION_TITLE = `^\\[${API_ID}\\]\\[(?:${TAGS.join('|')})\\] \\S`;
+const JOB_TAGS = ['trigger', 'caller', 'runs-once', 'failure'];
+const DATA_CHANGE_TAGS = ['scope', 'rollback', 'timing', 'approval'];
+const INTEGRATION_TAGS = ['outputs'];
+const TAGS = [...new Set([...API_TAGS, ...JOB_TAGS, ...DATA_CHANGE_TAGS, ...INTEGRATION_TAGS])];
+const PAGE_TAGS = ['access', 'data', 'inputs', 'states', 'edge-cases', 'storage', 'pii'];
+const SPEC_ID = '[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*'; // <feature>.<name>, e.g. notes.get, notes.list-page
+const OPERATION_TITLE = `^\\[${SPEC_ID}\\]\\[(?:${TAGS.join('|')})\\] \\S`;
+const PAGE_TITLE = `^\\[${SPEC_ID}\\]\\[(?:${PAGE_TAGS.join('|')})\\] \\S`;
 const APP_TITLE = `^\\[app\\]\\[(?:${APP_TAGS.join('|')})\\] \\S`;
 // Only test names (it/test) are checked; describe titles are free-form.
 const titleRule = (pattern, message) => ['error', { mustMatch: { it: [pattern, message], test: [pattern, message] } }];
@@ -609,10 +617,14 @@ export default defineConfig([
       'max-lines': 'off',
     },
   },
-  // Boundary test names start with the API id (or `app`) and a known tag (TDD.md, testing.md).
+  // Boundary test names start with the spec id (or `app`) and a known tag (TDD.md, testing.md).
   {
     files: [`${API}/**/*.boundary.spec.ts`],
-    rules: { 'vitest/valid-title': titleRule(OPERATION_TITLE, 'start with [<feature>.<action>][<tag>]') },
+    rules: { 'vitest/valid-title': titleRule(OPERATION_TITLE, 'start with [<feature>.<name>][<tag>]') },
+  },
+  {
+    files: [`${WEB}/**/*.boundary.spec.tsx`],
+    rules: { 'vitest/valid-title': titleRule(PAGE_TITLE, 'start with [<feature>.<name>][<page tag>]') },
   },
   {
     files: [`${API}/test/app/**/*.spec.ts`],

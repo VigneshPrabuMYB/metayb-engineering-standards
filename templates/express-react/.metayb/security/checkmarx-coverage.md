@@ -3,7 +3,7 @@
 **End goal:** no SAST finding at the Checkmarx gate is new to the project. Every query relevant to the stack is caught earlier: by a safe default in `apps/api/src/core`, by a fixed check on the developer's machine (lint, tests, `.metayb/checks/`, Gitleaks), or by `pre-pr-review`'s judgement. Over time, queries move from judgement to fixed checks wherever a check can decide.
 
 **Layers:**
-- **Spec:** the `write-api-spec` command's security self-check, while a feature's `APPLICATION.md` entries are drafted.
+- **Spec:** the `write-spec` command's security self-check, while a feature's `APPLICATION.md` entries are drafted.
 - **Core:** the template's `apps/api/src/core` (auth, security, config, db, errors, http, logging, validation, routing). Routes are declared with `defineRoutes`; core runs rate limit → login (401) → policy (403) → strict Zod validation (400) → handler, and a route added any other way stops the app at startup.
 - **Tests:** app-level boundary tests in `apps/api/test/app/` (`[app][auth|limits|errors|abuse]`) and per-operation boundary tests (`[<feature>.<action>][<tag>]`), run by `npm run verify`.
 - **Local checks:** the template's lint and architecture rules (staged files in `pre-commit`, everything in `pre-push`); Gitleaks in each developer's `pre-commit`; the scripts in `.metayb/checks/` run by `npm run verify` (`check:audit`, `check:deps-policy`, `check:tls`, `check:pinned`, `check:licences`). DevOps may run `npm run verify` in their CI; this standard writes none. The AI commands aren't part of these checks.

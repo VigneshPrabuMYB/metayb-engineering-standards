@@ -75,4 +75,4 @@ Every app meets these, however it's built. **Must:** its absence is a finding or
   - `[<feature>.<action>][abuse]`: two simultaneous redemptions succeed only once;
   - `[<feature>.<action>][roles]`: only the roles in the policy row can approve.
 - **App-level tests** in `apps/api/test/app/`: `[app][limits]` for the global rate limit.
-- **`write-api-spec`** (its security self-check, while the entry is drafted) and **`pre-pr-review`** (security section, before the PR) review new rules against this page, because business logic can't be checked mechanically.
+- **`write-spec`** (its security self-check, while the entry is drafted) and **`pre-pr-review`** (security section, before the PR) review new rules against this page, because business logic can't be checked mechanically.
