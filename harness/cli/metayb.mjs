@@ -1,23 +1,32 @@
 #!/usr/bin/env node
 // The metayb command (PLAN R18). Run it from this repository, by tag, without installing anything:
-//   npx github:<org>/metayb-engineering-standards#v0.1.0 create <name>
+//   npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.0 create <name>
 //
 //   create <name> [--no-install] [--no-git]   a new project from templates/express-react (M2)
 //   sync [--apply] [--overwrite]              update this project to the version this command comes from (M3)
-//   add                                       add the standards to an existing project (after the pilot)
+//   add [--no-install]                         add the standards to an existing Node project (v0.1, run inside it)
 
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { add, KIT } from './add.mjs';
+import { CliError } from './errors.mjs';
 import { sync as syncProject, SyncError } from './sync.mjs';
 
-export class CliError extends Error {}
+export { CliError };
 
-/** Updates the project (default: the current folder) to this version's template. */
-export function sync({ source = TEMPLATE, ...options }) {
+/** The kit a project was made from: the template, or the existing-project kit (stack: existing-node). */
+function kitOf(project) {
+  const yml = join(project, '.metayb.yml');
+  const stack = existsSync(yml) ? /^stack:[ \t]*([\w-]+)/m.exec(readFileSync(yml, 'utf8'))?.[1] : undefined;
+  return stack === 'existing-node' ? KIT : TEMPLATE;
+}
+
+/** Updates the project (default: the current folder) to this version's template or kit. */
+export function sync({ project = process.cwd(), source, ...options }) {
   try {
-    return syncProject({ source, ...options });
+    return syncProject({ project, source: source ?? kitOf(project), ...options });
   } catch (error) {
     if (error instanceof SyncError) throw new CliError(error.message);
     throw error;
@@ -97,9 +106,12 @@ function main(args) {
     sync({ apply: rest.includes('--apply'), overwrite: rest.includes('--overwrite') });
     return 0;
   }
-  if (command === 'add') throw new CliError('add is not available yet: it comes after the pilot (PLAN R18).');
+  if (command === 'add') {
+    add({ install: !rest.includes('--no-install') });
+    return 0;
+  }
   console.error(
-    'Usage: metayb create <name> [--no-install] [--no-git]\n       metayb sync [--apply] [--overwrite]   (run inside the project)',
+    'Usage: metayb create <name> [--no-install] [--no-git]\n       metayb add [--no-install]              (run inside an existing project)\n       metayb sync [--apply] [--overwrite]   (run inside the project)',
   );
   return 2;
 }

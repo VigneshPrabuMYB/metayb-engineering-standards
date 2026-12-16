@@ -74,7 +74,7 @@ $env:CI='true'; $env:LEFTHOOK='0'; npm ci    # PowerShell
 A new project starts with the `create` command (R18). It copies `templates/express-react/` into a new folder, names the project, runs `git init` and `npm ci` (which installs the Git hooks):
 
 ```
-npx github:<org>/metayb-engineering-standards#<tag> create billing-portal
+npx github:VigneshPrabuMYB/metayb-engineering-standards#<tag> create billing-portal
 # or, from a clone of this repository:
 node harness/cli/metayb.mjs create billing-portal      # --no-install / --no-git to skip those steps
 ```
@@ -136,6 +136,25 @@ Hooks can be skipped with `--no-verify`; that is why the PR template asks for th
 
 ---
 
+## 4b. Add the standards to an existing project
+
+For a Node project (npm, a Git repository) that was started before the standards. Run it on a clean working tree, on a `chore/` branch:
+
+```sh
+cd my-project
+git switch -c chore/add-metayb-standards
+npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.0 add
+```
+
+What it does:
+
+- **Adds** `.metayb/AGENTS.md` (the rules for existing projects), the security guidance (`.metayb/security/`), the AI commands that fit (`pre-pr-review`, `pr-description`, `vet-dependency`, `security-audit`) and the edit guards for Cursor and Codex, `lefthook.yml` (secrets, banned files, commit message, branch name), `commitlint.config.cjs`, the checks behind `npm run verify`, `.metayb.yml` (`stack: existing-node`) and `.metayb/exceptions.yml`.
+- **Keeps the project's own:** structure, formatting, lint, scripts and dependencies. `AGENTS.md` and `CLAUDE.md` get a pointer to `.metayb/AGENTS.md` at the top; a PR template or AI hook file the project already has is kept and never synced. `.npmrc` gets the 15-day wait and exact versions only for keys it doesn't set.
+- **Records the baseline:** problems the project already has (loose versions, vulnerable or banned packages, licences, TLS settings, pending tests) go into `.metayb/baseline.json`. They show as warnings; only new ones fail. The file can only shrink.
+- **Stops, changing nothing,** when the project isn't a Git repository, uses Yarn or pnpm, has Husky or Lefthook hooks, already has the standards, or has a script named like one the standards need (`verify`, `check:*`, `standards:sync`).
+- `npm run verify` runs the project's own `typecheck`, `lint` and `test` scripts where they exist (`SKIP` where not), then the dependency checks.
+- Updates come with `npm run standards:sync -- <version>`, like template projects.
+
 ## 5. What is in place (done)
 
 ### M1 · Foundation ✅
@@ -185,7 +204,7 @@ Docs aligned to the revisions (commands 8 → 5, tiers); `guidelines/AUTHORIZATI
 | `notes` sample | The worked example every feature copies: 5 approved `APPLICATION.md` entries, a Prisma model and migration with database CHECKs, `notes.feature.ts` (policy + 5 routes), service, repository through `ScopedAccess`, cursor paging, version check (409), soft delete; a web page using it | 34 boundary tests incl. `db-schema` on PostgreSQL; 9 web tests |
 | Generator | `npm run gen -- <api id> [--draft]`: reads the entry and `tier`, creates the feature and schemas files for a new feature and one pending test per boundary, never overwrites | 7 tests, incl. lint and Prettier of its output |
 | ZAP scan | `npm run scan`: separate scan database, OpenAPI from the route table (never served), ZAP API scan without login and as a test user, High/Medium fail unless `zap/rules.tsv` says otherwise | 4 tests of the decision logic; run end to end: 120 ZAP rules, no FAIL |
-| `create` | `npx github:<org>/metayb-engineering-standards#<tag> create <name>`: copies the template without installed, built or `.env` files, names it, `git init`, `npm ci` | 3 tests |
+| `create` | `npx github:VigneshPrabuMYB/metayb-engineering-standards#<tag> create <name>`: copies the template without installed, built or `.env` files, names it, `git init`, `npm ci` | 3 tests |
 | Bug found by the scan | Text with a NUL character gave 500. Core validation now refuses NUL and lone surrogates with 400 `invalid_character` for every feature | Unit + boundary test |
 
 ### M3 · Governance ✅ (built 2026-12-15, PLAN R19)
@@ -244,13 +263,15 @@ Rules that make this safe are in `AGENTS.md` (copied into every project). The ma
 |---|---|---|
 | **No sign-in adapter** | The web app ships only the local test sign-in; a production build stops until the project writes its adapter | Each project (security area 02) |
 | **No browser end-to-end tests** | Web tests are component tests with a mocked API | After the pilot, if it shows a need |
-| **`npm run verify`: the audit step fails** | Two dev-only advisories (`effect` under the Prisma CLI, `minimatch` under ESLint); the fixed versions are still inside the 15-day wait | Add exact overrides from 2026-12-17 (`effect` 3.22.6) and 2026-12-15 (`minimatch` 11.0.10) |
+| **`add` (existing projects) leaves out lint, architecture and size rules** | Existing projects get the rules, AI kit, hooks and dependency checks; their own lint and formatting stay as they are | v0.1.1: security + size lint and generic architecture rules, old code in the baseline |
+| `add` supports npm only, and stops on Husky or an existing Lefthook setup | Yarn or pnpm projects, and projects with Husky hooks, can't take the standards yet | Move the Husky hooks into `lefthook.yml` first; other package managers when a project needs them |
+| `npm ls` calls `effect` "invalid" in the template | npm shows the security override of `effect` (3.22.6, under the Prisma CLI) as invalid; install, audit and Prisma work | Remove the override when Prisma ships the fix |
 | Uploads and downloads | Designed in security area 07, not built in the route table | When a project needs them |
 | Rate limit counts per app instance | With several instances, each counts on its own | A shared limit belongs to the gateway (DevOps) or a shared store |
 | `pre-push` near its 60 s budget | Measured 49–63 s on NestJS | Re-measure at sign-off and in the pilot |
 | Real Gitleaks scan not yet tried | Tested only that a commit fails when Gitleaks is missing | Try on a machine with Gitleaks installed |
 | Project docs are stubs | `START-A-PROJECT.md`, `ADD-A-STACK.md` hold placeholders; `CHANGELOG.md` has only a start | M4 |
-| The standards repo's location is not set | `standards_repo` in `.metayb.yml`, the managed settings and the `create` command show `<org>`; `npm run standards:sync` refuses until it is set | Your decision: where the repo lives, and its first tag |
+| The standards repo is private, on a personal account | `create` and `sync` work only for people with read access to it | Add each pod lead as a collaborator; move it to the company org later (GitHub redirects the old address) |
 
 ---
 
@@ -258,16 +279,18 @@ Rules that make this safe are in `AGENTS.md` (copied into every project). The ma
 
 Estimates are working time, assuming decisions come quickly. Calendar time is longer because of reviews and the pilot.
 
-### Phase D · what is left of M2 (about ½ day)
+### v0.1 release to pod leads (R22, 2026-12-16)
 
-- **M2 sign-off:** `npm ci`, `lint`, `arch`, `npm test`, `verify` (with `db-schema` tests), `scan` (no FAIL), the hooks in a project made with `create`, and `pre-push` timed against 60 s.
-- **Audit overrides:** `minimatch` 11.0.10 (installable after 2026-12-15 19:39 UTC) and `effect` 3.22.6 (from 2026-12-17). Until then the audit step of `verify` fails on these two dev-only advisories.
+- `v0.1.0` goes to 4–5 pod leads whose projects are about a quarter built: they run `add` on them (section 4b); new projects use `create`. Feedback comes to the standards owner in person, and the repo is updated from it.
+- The repo stays private on the owner's account for now: each pod lead needs read access (added as a collaborator). It moves to the company org after this round.
 
-### M2.5 · Pilot (R12), ½–1 day of standards work, 1–2 weeks calendar
+### v0.1.1 · lint for existing projects (1–2 days)
 
-- A developer **who did not write the standards** (on Windows if possible) starts from the template and builds a realistic feature with an AI tool: 3–5 operations, at least one with data ownership and roles.
-- `docs/PILOT.md` records the time from copy to the first approved, green endpoint, tests per operation, friction, false alarms, and what the AI tools got wrong. Rules are adjusted before M3.
-- **Needs from the owner:** who runs it, and which feature.
+- Security and size lint rules, and generic architecture rules (no import cycles, no test code imported by app code), added to existing projects as their own ESLint and dependency-cruiser configs next to the project's, with today's findings in the baseline. Delivered with `npm run standards:sync`.
+
+### After the feedback round
+
+- Rule changes from the pod leads' feedback; then move the repo to the company org.
 
 ### M4 · Acceptance and docs (1–1½ days)
 
@@ -280,9 +303,9 @@ Estimates are working time, assuming decisions come quickly. Calendar time is lo
 
 | Decision | Needed before |
 |---|---|
-| Who runs the pilot, and which feature they build | End of M2 |
+| Which pod leads get read access to the repo (collaborators) | Sending them the `add` / `create` command |
 | Who prepares the VAPT baseline (`docs/VAPT-MAP.md`, R8: findings by generic category and count only) | The pilot review |
-| Where the standards repo lives (org) and its first tag | Rolling out to all developers |
+| Moving the standards repo to the company org | After the pod leads' feedback round |
 | Cursor: the vendor renamed it "Grok Build"; re-check data terms before buying or renewing | Buying Cursor seats |
 | Do AI-reviewer false positives also need a register entry? (Today: the toolkit's one-line log; only blocking checks use the register) | The pilot |
 | How pilot findings change rules after M3 (a fast lane until 1.0, or the full process with warn-first) | The pilot |

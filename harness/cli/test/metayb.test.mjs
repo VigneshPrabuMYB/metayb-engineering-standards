@@ -63,12 +63,12 @@ test('create refuses a bad name or a folder that is not empty, and writes nothin
     assert.equal(readFileSync(join(dir, 'taken', 'keep.txt'), 'utf8'), 'x');
   }));
 
-test('the command line: usage, and sync / add say when they arrive', () => {
+test('the command line: usage lists create, add and sync', () => {
   const cli = (...args) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' });
   assert.equal(cli().status, 2);
   assert.match(cli().stderr, /Usage: .*create <name>/);
   assert.match(cli('sync', '--help').stderr, /metayb sync \[--apply\]/);
-  assert.match(cli('add').stderr, /pilot/);
+  assert.match(cli().stderr, /metayb add/);
 });
 
 // A "new standards version": a fresh copy of the template with changes, and its manifest updated.

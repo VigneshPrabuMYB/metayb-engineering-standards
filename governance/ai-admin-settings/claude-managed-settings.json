@@ -3,7 +3,7 @@
     "metayb-standards": {
       "source": {
         "source": "github",
-        "repo": "<org>/metayb-engineering-standards",
+        "repo": "VigneshPrabuMYB/metayb-engineering-standards",
         "ref": "v0.1.0"
       },
       "autoUpdate": true

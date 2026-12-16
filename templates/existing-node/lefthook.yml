@@ -1,0 +1,27 @@
+# Metayb Git hooks for an existing project (metayb add, decided 2026-12-16). Assembled from the
+# standards; do not edit. Installed by `npm install` (the lefthook package).
+#
+#   pre-commit  secrets (Gitleaks) and banned files, staged files only
+#   commit-msg  Conventional Commit that describes the actual work
+#   pre-push    branch name
+#
+# The project's own formatting, lint and tests are not changed by the standards. `npm run verify`
+# runs them (where the scripts exist) with the dependency checks before a PR.
+# Skipping hooks (--no-verify) is not allowed (.metayb/AGENTS.md rule 7).
+
+pre-commit:
+  jobs:
+    - name: secrets
+      run: node .metayb/checks/check-secrets.mjs
+    - name: banned files
+      run: node .metayb/checks/check-staged.mjs
+
+commit-msg:
+  jobs:
+    - name: commit message
+      run: npx commitlint --config commitlint.config.cjs --edit {1}
+
+pre-push:
+  jobs:
+    - name: branch name
+      run: node .metayb/checks/check-branch.mjs

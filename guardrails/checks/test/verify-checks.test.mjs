@@ -157,6 +157,41 @@ test('verify: runs every step, reports each result and fails if any step failed'
   );
 });
 
+test('verify: a step whose script the project does not define is reported as SKIP, not run (existing projects)', () => {
+  const ran = [];
+  const result = runSteps(
+    [
+      { name: 'type check', script: 'typecheck' },
+      { name: 'licences', script: 'check:licences' },
+    ],
+    (script) => (ran.push(script), 0),
+    { 'check:licences': 'node .metayb/checks/check-licences.mjs' },
+  );
+  assert.deepEqual(ran, ['check:licences']);
+  assert.equal(result.ok, true);
+  assert.deepEqual(
+    result.results.map((r) => [r.name, r.ok, r.skipped]),
+    [
+      ['type check', true, true],
+      ['licences', true, false],
+    ],
+  );
+});
+
+test("verify: an existing project's own script stands in for a missing one, and the summary says so", () => {
+  const ran = [];
+  const result = runSteps(
+    [{ name: 'all tests + coverage >= 80%', script: 'test:coverage', or: ['test'] }],
+    (script) => (ran.push(script), 0),
+    { test: 'jest' },
+  );
+  assert.deepEqual(ran, ['test']);
+  assert.deepEqual(
+    result.results.map((r) => [r.ok, r.skipped, r.ran]),
+    [[true, false, 'test']],
+  );
+});
+
 // ---------- TLS settings outside the code (from the MYB SD toolkit's tls-config guard) ----------
 
 import { tlsProblems } from '../check-tls.mjs';

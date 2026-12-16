@@ -7,7 +7,10 @@
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+
+const { applyBaseline, passLine } = createRequire(import.meta.url)('./lib/baseline.cjs');
 
 const FILES =
   /(^|\/)(package\.json|\.npmrc|\.?env\.(example|sample|template)|env\.example|Dockerfile[\w.-]*|docker-compose[\w.-]*\.ya?ml|nodemon\.json|[\w.-]+\.ya?ml)$/;
@@ -35,14 +38,14 @@ export function tlsProblems(files) {
 function main() {
   const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
   const files = tracked.filter(isTlsSettingsFile).map((path) => ({ path, text: readFileSync(path, 'utf8') }));
-  const problems = tlsProblems(files);
+  const problems = applyBaseline('check-tls', tlsProblems(files));
   if (problems.length > 0) {
     console.error(
       `check-tls: TLS checking is switched off (fix the certificate trust instead):\n  ${problems.join('\n  ')}`,
     );
     process.exit(1);
   }
-  console.log('check-tls: TLS checking is on everywhere.');
+  console.log(passLine('check-tls', problems, 'TLS checking is on everywhere.'));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();

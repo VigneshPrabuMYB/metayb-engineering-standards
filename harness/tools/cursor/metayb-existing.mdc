@@ -1,0 +1,13 @@
+---
+description: Metayb engineering standards (existing project). Always on.
+alwaysApply: true
+---
+
+# Metayb engineering standards
+
+- `.metayb/AGENTS.md` holds the Metayb rules for this project. Read it before any change and follow it exactly; where the project's own `AGENTS.md` disagrees, `.metayb/AGENTS.md` wins.
+- Read `tier` in `.metayb.yml` first (`standard` or `lite`).
+- Test first: the failing test is committed as `test:` before the code.
+- Problems listed in `.metayb/baseline.json` were there before the standards; never add to it.
+- The commands are skills in `.agents/skills/<command>/` (source: `.metayb/ai-kit/commands/`).
+- Edit guards run before every write. If one blocks you, do not work around it. Tell the developer what was blocked and why.

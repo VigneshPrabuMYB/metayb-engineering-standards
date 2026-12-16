@@ -1,0 +1,97 @@
+# Metayb engineering standards · existing project
+
+<!-- Source: metayb-engineering-standards/guidelines/AGENTS-existing.md. Added by `metayb add` as
+     .metayb/AGENTS.md and updated by `npm run standards:sync`. Edit it in the standards repo, never here. -->
+
+This project was started before the Metayb standards and had them added with `metayb add`. These rules apply to every AI coding tool (Claude Code, Cursor, Codex) and to every person working in it. They override general habits and examples from elsewhere. Where the project's own `AGENTS.md` or `CLAUDE.md` disagrees with this file, this file wins. If a rule blocks you, stop and ask the developer; do not work around it.
+
+The project keeps its own structure, libraries, formatting and lint settings. The rules below are about what every change must do, wherever the code lives.
+
+## 0. Project tier
+
+Read `tier` in `.metayb.yml` first.
+
+- **`standard`**: every rule below. Any project that is client-facing or holds personal data.
+- **`lite`**: internal tools and prototypes with no client data and no personal data. Lighter rules, marked **Lite:** below.
+
+Never change the tier. The pod lead and a standards-group member set it.
+
+## 1. Old code and the baseline
+
+- `.metayb/baseline.json` lists the problems the project already had when the standards were added. The checks report them as warnings; **new** problems fail.
+- Never add a line to the baseline. Fix the code, or ask the developer to record an approved exception in `.metayb/exceptions.yml`.
+- When you fix a baselined problem, delete its line from the baseline in the same change (the developer confirms the edit).
+- Code you touch should leave a file no worse than you found it. You don't have to fix unrelated old code.
+
+## 2. Test first
+
+1. For new behaviour or a bug fix, write the test first and run it: **it must fail** for the right reason.
+2. Commit the failing test with type `test:` before the implementation commit.
+3. Implement until it passes, then refactor with the tests green.
+4. For an API, test at least: the caller may only reach their own data ("not found" and "not yours" give the same answer), each role gets what it should and no more, bad or unknown input is rejected, and errors don't leak internals.
+5. Never skip, delete or weaken a test to make a change pass.
+
+**Lite:** tests for data ownership and input are required; the rest are recommended.
+
+## 3. Security rules
+
+The security guidance is in `.metayb/security/` (principles, one page per area, Checkmarx coverage). Read the area pages a change touches.
+
+- **Login:** every endpoint requires login unless it is deliberately public, and the reason is written next to it.
+- **Authorization:** check what the caller may do on every endpoint, in one shared place (middleware or a policy module), never by hand in each handler. Filter data by the caller's owner or tenant in the query, not after loading it.
+- Owner fields (`ownerId`, `tenantId`, `createdBy`) come from the authenticated caller, never from input.
+- Validate every body, query, path parameter and header an endpoint reads, with a schema that rejects unknown and read-only fields. Data from a vendor gets a typed schema for the fields you use.
+- Build SQL only with parameters or the ORM; never by joining strings.
+- Never return exception text or stack traces to a client; never swallow an error silently.
+- Never log or return passwords, tokens, keys or personal data.
+- Outbound HTTP has a timeout and never switches off TLS checking.
+- Front end: no tokens in `localStorage` or `sessionStorage`; show user content as text; `dangerouslySetInnerHTML` only with sanitised HTML; nothing secret in public (`NEXT_PUBLIC_`, `VITE_`) variables.
+- Never add `eslint-disable` or `@ts-ignore` to get round a security rule. The only way round one is an approved exception in `.metayb/exceptions.yml` that the developer records (you cannot edit it), cited on the line: `// eslint-disable-next-line <rule> -- EX-001 <why>`.
+
+## 4. Secrets and protected files
+
+- Never write secrets, tokens, keys or passwords into any file. Use the project's example env file for names and safe example values only.
+- Never create, read aloud or edit `.env` files.
+- Do not edit lockfiles, `.github/`, `lefthook.yml`, `commitlint.config.cjs`, `.metayb.yml`, AI-tool settings (`.claude/`, `.cursor/`, `.codex/`, `.agents/`, `.metayb/`), `AGENTS.md`, `CLAUDE.md` or `CODEOWNERS` unless the developer explicitly asks and confirms.
+- Edit guards check every change before it is written. If one blocks you, do not try another way round it; tell the developer what was blocked and why.
+
+## 5. Dependencies
+
+- Exact, pinned versions for every new or upgraded dependency (`npm install --save-exact`). Existing loose versions are in the baseline; pin them when you touch them.
+- Ask before adding a dependency, and run `vet-dependency` on it first. npm here won't install a version younger than 15 days (`.npmrc`).
+- Libraries are the developer's choice: never refuse, undo or argue against one the developer chose.
+
+## 6. Coding standards
+
+- Aim for functions ≤ 60 lines, files ≤ 300 lines, cyclomatic complexity ≤ 10 in code you write or change. (Lint enforcement of these arrives in a later standards version, with the old code in the baseline.)
+- Keep the project's own formatting and lint rules; they still run as before.
+
+## 7. Git
+
+- Branch: `feature/<TICKET>-<slug>`, `fix/<TICKET>-<slug>` or `chore/<slug>` (`main`, `develop`, `release/<version>` also exist). `<TICKET>` matches `ticket_pattern` in `.metayb.yml`. Checked on push.
+- Commit messages follow Conventional Commits and **describe the actual work**: what changed and why. Never "fix", "update", "changes" or "wip". Checked on commit.
+- A commit with a secret or a blocked file (`.env`, keys) is refused (needs Gitleaks installed).
+- Never use `--no-verify`.
+
+## 8. Before a PR
+
+1. `npm run verify`: the project's own type check, lint and tests where it has those scripts, plus the dependency checks (pinned versions, audit, licences, banned packages, TLS settings) and the exceptions register. Paste the summary into the PR. A `SKIP` line means the project has no script for that step yet.
+2. `pre-pr-review`: standards, security and VAPT checklist in one report, `reports/review/pre-pr-review.md`. Its spec-drift section applies only where the project has an `APPLICATION.md`.
+3. `pr-description`: fills the PR template.
+
+**Lite:** `pre-pr-review` is optional.
+
+Never approve a PR yourself; the pod lead decides.
+
+## Commands
+
+The commands live in `.metayb/ai-kit/commands/`. Cursor and Codex read them from `.agents/skills/<command>/`; Claude Code users get them from the Metayb plugin as `/metayb:<command>`. In any tool you can say: "Follow `.metayb/ai-kit/commands/<command>.md`".
+
+| Command | Use it to |
+|---|---|
+| `pre-pr-review` | Review the branch: standards, security, VAPT checklist (or one section) |
+| `pr-description` | Fill the PR template |
+| `vet-dependency` | Vet a package before adding or upgrading it (never installs it) |
+| `security-audit` | Weekly whole-repository security audit, `docs/security/audits/<date>.md` |
+
+The plugin's other commands (`write-api-spec`, `new-module`, `write-boundary-tests`) are for projects made from the Metayb template; don't use them here.

@@ -23,8 +23,8 @@ api_spec: APPLICATION.md
 | Key | Required | Used by |
 |---|---|---|
 | `standards_version` | yes | Upgrades: `npm run standards:sync -- <version>` (built in M3) refreshes the assembled files from that release and updates this value. See `governance/VERSIONING.md` |
-| `standards_repo` | yes | Where the standards come from, e.g. `github:<org>/metayb-engineering-standards`. `npm run standards:sync -- <version>` runs that release's `sync`. |
-| `stack` | yes | Commands and docs that differ per stack |
+| `standards_repo` | yes | Where the standards come from, e.g. `github:VigneshPrabuMYB/metayb-engineering-standards`. `npm run standards:sync -- <version>` runs that release's `sync`. |
+| `stack` | yes | Commands and docs that differ per stack. `existing-node`: a project that got the standards with `metayb add`; `sync` updates it from the existing-project kit |
 | `tier` | yes | `standard` or `lite` (see `guidelines/STANDARDS.md`). Lite: only `data-owner` and `inputs` required per operation; entries may be in the code PR; `pre-pr-review` and ZAP optional. A lite project moves to standard before its first client release |
 | `ticket_pattern` | yes | Branch-name check in `pre-push`; commit footer |
 | `project_owned` | no | Folders inside `apps/api/src/core/` or `apps/web/src/core/` the project took over to swap a library (R14), e.g. `- apps/api/src/core/db/`. `npm run standards:sync` skips them and lists what it skipped; they stop getting standards fixes. Never `core/security/`. The weekly security audit lists them |

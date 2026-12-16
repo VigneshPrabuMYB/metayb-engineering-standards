@@ -3,7 +3,10 @@
 
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+
+const { applyBaseline, passLine } = createRequire(import.meta.url)('./lib/baseline.cjs');
 
 const TODO = /\b(?:it|test|describe)\.todo\s*\(/;
 const TEST_FILE = /\.(?:spec|test)\.[cm]?[jt]s$/;
@@ -31,12 +34,12 @@ function* testFiles(dir) {
 
 function main() {
   const files = [...testFiles('.')].map((path) => ({ path, text: readFileSync(join(path), 'utf8') }));
-  const found = findTodoTests(files);
+  const found = applyBaseline('check-todo-tests', findTodoTests(files));
   if (found.length > 0) {
     console.error(`check-todo-tests: pending tests must be written before a PR (write-boundary-tests):\n  ${found.join('\n  ')}`);
     process.exit(1);
   }
-  console.log('check-todo-tests: no pending tests.');
+  console.log(passLine('check-todo-tests', found, 'no pending tests.'));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();

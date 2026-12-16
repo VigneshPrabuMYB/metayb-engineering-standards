@@ -1,0 +1,21 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^apply_patch$|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .metayb/ai-kit/guards/block-secrets.mjs --tool=codex",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "node .metayb/ai-kit/guards/protect-files.mjs --tool=codex",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

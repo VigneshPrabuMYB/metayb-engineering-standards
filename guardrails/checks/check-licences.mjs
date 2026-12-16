@@ -8,6 +8,8 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+const { applyBaseline, passLine } = createRequire(import.meta.url)('./lib/baseline.cjs');
+
 const require = createRequire(import.meta.url);
 const { readYamlFile } = require('./lib/project.cjs');
 const { loadRegister, liveEntries } = require('./lib/exceptions.cjs');
@@ -175,7 +177,7 @@ function main() {
     const file = join(path, 'package.json');
     return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined;
   };
-  const problems = licenceProblems({ lock, allowed, exceptions, readPackageJson });
+  const problems = applyBaseline('check-licences', licenceProblems({ lock, allowed, exceptions, readPackageJson }));
   if (problems.length > 0) {
     console.error(
       `check-licences: production dependencies with licences that are not allowed:\n  ${problems.join('\n  ')}\n` +
@@ -183,7 +185,7 @@ function main() {
     );
     process.exit(1);
   }
-  console.log('check-licences: every production dependency has an allowed licence.');
+  console.log(passLine('check-licences', problems, 'every production dependency has an allowed licence.'));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();

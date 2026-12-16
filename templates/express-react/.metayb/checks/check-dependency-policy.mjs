@@ -13,6 +13,8 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
+const { applyBaseline, passLine } = createRequire(import.meta.url)('./lib/baseline.cjs');
+
 const STALE_AFTER_DAYS = 90;
 const DAY_MS = 86_400_000;
 
@@ -89,7 +91,9 @@ function main() {
   // The register itself is checked by check-exceptions (fields, approvers, expiry).
   const { loadRegister, liveEntries } = createRequire(import.meta.url)('./lib/exceptions.cjs');
   const exceptions = liveEntries(loadRegister(), 'package').map((e) => ({ package: e.target, reason: e.reason }));
-  const { problems, warnings } = dependencyPolicyProblems({ lock, policy, exceptions });
+  const found = dependencyPolicyProblems({ lock, policy, exceptions });
+  const { warnings } = found;
+  const problems = applyBaseline('check-dependency-policy', found.problems);
   for (const warning of warnings) console.warn(`check-dependency-policy: warning: ${warning}`);
   if (problems.length > 0) {
     console.error(
@@ -97,7 +101,7 @@ function main() {
     );
     process.exit(1);
   }
-  console.log('check-dependency-policy: no banned, below-floor or shadowing packages.');
+  console.log(passLine('check-dependency-policy', problems, 'no banned, below-floor or shadowing packages.'));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();
