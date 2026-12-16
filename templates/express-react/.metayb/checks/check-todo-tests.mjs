@@ -9,7 +9,9 @@ import { pathToFileURL } from 'node:url';
 const { applyBaseline, passLine } = createRequire(import.meta.url)('./lib/baseline.cjs');
 
 const TODO = /\b(?:it|test|describe)\.todo\s*\(/;
-const TEST_FILE = /\.(?:spec|test)\.[cm]?[jt]s$/;
+// .tsx too: page boundary tests live in the web app (every kind of work has a spec, 2026-12-16).
+const TEST_FILE = /\.(?:spec|test)\.[cm]?[jt]sx?$/;
+export const isTestFile = (path) => TEST_FILE.test(path);
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'generated', 'coverage', 'reports', '.git', '.metayb']);
 
 /** @param {{ path: string, text: string }[]} files  @returns {string[]} "path:line" for each todo test */

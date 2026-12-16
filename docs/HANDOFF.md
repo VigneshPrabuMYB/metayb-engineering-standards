@@ -60,7 +60,7 @@ The repo is organised by **5 pillars** (top-level folders):
 |---|---|---|
 | Guidelines (11 docs) | `guidelines/AGENTS.md`, `AUTHORIZATION.md` (R9, approved 2026-12-09, A1–A6), `STANDARDS.md`, `APPLICATION-MD.md`, `TDD.md`, `API-DESIGN.md`, `LOGGING-AND-PII.md`, `ERROR-HANDLING.md`, `DATA-AND-DATABASE.md`, `GIT-AND-SECRETS.md`, `REVIEW.md` | Full content |
 | Coding-standards docs | `coding-standards/structure.md`, `naming.md`, `testing.md`, `git.md`, `metayb-yml.md` | Config files in that pillar are M2 stubs |
-| 5 AI commands | `harness/commands/*.md`: write-api-spec, new-module, write-boundary-tests, pre-pr-review, pr-description | Frontmatter `name` + `description` only (portable SKILL.md). `pre-pr-review` replaced sync-spec, standards-check, security-review and vapt-check (R3) |
+| 5 AI commands | `harness/commands/*.md`: write-spec (was write-api-spec before 2026-12-16, R23), new-module, write-boundary-tests, pre-pr-review, pr-description | Frontmatter `name` + `description` only (portable SKILL.md). `pre-pr-review` replaced sync-spec, standards-check, security-review and vapt-check (R3) |
 | AI edit guards | `guardrails/guards/block-secrets.mjs`, `protect-files.mjs`, `lib/{guard-io,secrets,protected}.mjs` | Exit 2 = deny. Claude: protect-files **asks**. Cursor/Codex: **deny** (no enforced ask). Cursor needs JSON on stdout (`{"permission":...}`) |
 | Kit manifest | `harness/kit.json` | Commands, guards, marketplace, template copy map |
 | Per-tool sources | `harness/tools/claude/CLAUDE.md` (`@AGENTS.md` import), `harness/tools/cursor/metayb.mdc` | |

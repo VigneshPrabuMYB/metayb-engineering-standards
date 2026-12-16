@@ -16,9 +16,9 @@ description: Fill the PR template from the branch diff, the APPLICATION.md entri
 5. Fill every section of the template:
    - **Ticket:** from the branch name / commit footers
    - **What and why:** 2–5 lines in plain language
-   - **APIs and spec:** each API id, its spec PR link and status (standard tier: must be merged; lite tier: entries are in this PR)
+   - **Spec:** each spec id (APIs, pages, jobs, data changes, integrations), its spec PR link and status (standard tier: must be merged; lite tier: entries are in this PR)
    - **Test-first evidence:** the `test:` commit SHA and subject. It stays in the PR body so the evidence survives a squash merge
-   - **Boundaries:** per API, the boundaries covered by tests; app-level tests changed, if any
+   - **Boundaries:** per spec id, the boundaries covered by tests; app-level tests changed, if any
    - **Checks run:** `npm run verify` (tests, coverage %, audit, licence), `pre-pr-review` result per section, ZAP scan (lite: say if skipped)
    - **Lead checklist:** leave the boxes for the pod lead; tick only what the developer can truthfully claim and say which
 6. Show the finished description. List anything missing (e.g. "verify not run", "pre-pr-review partial", "spec PR not merged", "no test: commit before the code").

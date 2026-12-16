@@ -17,7 +17,7 @@ commands:
   test: npm test            # all tests; needs docker compose up
   verify: npm run verify    # all tests + coverage >= 80%, dependency audit, licence check (before a PR)
   scan: npm run scan        # local ZAP scan, with and without login
-api_spec: APPLICATION.md
+spec_file: APPLICATION.md
 ```
 
 | Key | Required | Used by |
@@ -29,6 +29,6 @@ api_spec: APPLICATION.md
 | `ticket_pattern` | yes | Branch-name check in `pre-push`; commit footer |
 | `project_owned` | no | Folders inside `apps/api/src/core/` or `apps/web/src/core/` the project took over to swap a library (R14), e.g. `- apps/api/src/core/db/`. `npm run standards:sync` skips them and lists what it skipped; they stop getting standards fixes. Never `core/security/`. The weekly security audit lists them |
 | `commands.*` | yes | AI commands and hooks run these, so the same instructions work on every stack |
-| `api_spec` | yes | AI commands find the spec here |
+| `spec_file` | yes | AI commands find the spec here (every kind of work, not only APIs). Called `api_spec` in projects set up before 2026-12-16; commands still read the old name |
 
 Changes to `.metayb.yml` need **1 pod lead + 1 standards-group member** (`governance/sensitive-paths.md`). AI tools may not edit it (protect-files guard).

@@ -23,17 +23,27 @@ Never change the tier. The pod lead and a standards-group member set it.
 - When you fix a baselined problem, delete its line from the baseline in the same change (the developer confirms the edit).
 - Code you touch should leave a file no worse than you found it. You don't have to fix unrelated old code.
 
-## 2. Test first
+## 2. Spec first for new features
 
-1. For new behaviour or a bug fix, write the test first and run it: **it must fail** for the right reason.
-2. Commit the failing test with type `test:` before the implementation commit.
-3. Implement until it passes, then refactor with the tests green.
+- **New features and changed behaviour get an entry in `APPLICATION.md` before they are built**: each API operation, page, background job, data change and integration with another system. The format, the kinds and the boundary tags of each kind are in `.metayb/spec-format.md`.
+- **Old code needs no entries.** Write one only for work the branch adds or changes.
+- No `APPLICATION.md` yet? The `write-spec` command creates it with the first feature.
+- **One spec PR per feature**, containing only the `APPLICATION.md` change, approved by the pod lead. Tests and code may continue on the feature branch in **draft mode**; the code PR must not merge until the spec PR is merged.
+- An entry's `tests:` path is a `<id>.boundary.spec` file next to the project's own tests for that code.
+- Never change an approved entry silently; any change goes through a spec PR.
+- **Lite:** the entry may be added in the code PR itself; the pod lead approves it with the code PR.
+
+## 3. Test first
+
+1. Write the boundary tests from the entry first (`write-boundary-tests` command): one or more per boundary in the entry, named `[<spec id>][<boundary>] <behaviour>`. For a bug fix, write a test that shows the bug. Run them: **they must fail** for the right reason.
+2. Commit the failing tests with type `test:` before the implementation commit.
+3. Implement until they pass, then refactor with the tests green.
 4. For an API, test at least: the caller may only reach their own data ("not found" and "not yours" give the same answer), each role gets what it should and no more, bad or unknown input is rejected, and errors don't leak internals.
 5. Never skip, delete or weaken a test to make a change pass.
 
-**Lite:** tests for data ownership and input are required; the rest are recommended.
+**Lite:** fewer boundaries are required per entry (`.metayb/spec-format.md`); the rest are recommended.
 
-## 3. Security rules
+## 4. Security rules
 
 The security guidance is in `.metayb/security/` (principles, one page per area, Checkmarx coverage). Read the area pages a change touches.
 
@@ -48,36 +58,36 @@ The security guidance is in `.metayb/security/` (principles, one page per area, 
 - Front end: no tokens in `localStorage` or `sessionStorage`; show user content as text; `dangerouslySetInnerHTML` only with sanitised HTML; nothing secret in public (`NEXT_PUBLIC_`, `VITE_`) variables.
 - Never add `eslint-disable` or `@ts-ignore` to get round a security rule. The only way round one is an approved exception in `.metayb/exceptions.yml` that the developer records (you cannot edit it), cited on the line: `// eslint-disable-next-line <rule> -- EX-001 <why>`.
 
-## 4. Secrets and protected files
+## 5. Secrets and protected files
 
 - Never write secrets, tokens, keys or passwords into any file. Use the project's example env file for names and safe example values only.
 - Never create, read aloud or edit `.env` files.
 - Do not edit lockfiles, `.github/`, `lefthook.yml`, `commitlint.config.cjs`, `.metayb.yml`, AI-tool settings (`.claude/`, `.cursor/`, `.codex/`, `.agents/`, `.metayb/`), `AGENTS.md`, `CLAUDE.md` or `CODEOWNERS` unless the developer explicitly asks and confirms.
 - Edit guards check every change before it is written. If one blocks you, do not try another way round it; tell the developer what was blocked and why.
 
-## 5. Dependencies
+## 6. Dependencies
 
 - Exact, pinned versions for every new or upgraded dependency (`npm install --save-exact`). Existing loose versions are in the baseline; pin them when you touch them.
 - Ask before adding a dependency, and run `vet-dependency` on it first. npm here won't install a version younger than 15 days (`.npmrc`).
 - Libraries are the developer's choice: never refuse, undo or argue against one the developer chose.
 
-## 6. Coding standards
+## 7. Coding standards
 
 - Aim for functions ≤ 60 lines, files ≤ 300 lines, cyclomatic complexity ≤ 10 in code you write or change. (Lint enforcement of these arrives in a later standards version, with the old code in the baseline.)
 - Keep the project's own formatting and lint rules; they still run as before.
 
-## 7. Git
+## 8. Git
 
-- Branch: `feature/<TICKET>-<slug>`, `fix/<TICKET>-<slug>` or `chore/<slug>` (`main`, `develop`, `release/<version>` also exist). `<TICKET>` matches `ticket_pattern` in `.metayb.yml`. Checked on push.
+- Branch: `feature/<TICKET>-<slug>`, `fix/<TICKET>-<slug>`, `chore/<slug>`, and `spec/<TICKET>-<slug>` for spec PRs (`main`, `develop`, `release/<version>` also exist). `<TICKET>` matches `ticket_pattern` in `.metayb.yml`. Checked on push.
 - Commit messages follow Conventional Commits and **describe the actual work**: what changed and why. Never "fix", "update", "changes" or "wip". Checked on commit.
 - A commit with a secret or a blocked file (`.env`, keys) is refused (needs Gitleaks installed).
 - Never use `--no-verify`.
 
-## 8. Before a PR
+## 9. Before a PR
 
 1. `npm run verify`: the project's own type check, lint and tests where it has those scripts, plus the dependency checks (pinned versions, audit, licences, banned packages, TLS settings) and the exceptions register. Paste the summary into the PR. A `SKIP` line means the project has no script for that step yet.
-2. `pre-pr-review`: standards, security and VAPT checklist in one report, `reports/review/pre-pr-review.md`. Its spec-drift section applies only where the project has an `APPLICATION.md`.
-3. `pr-description`: fills the PR template.
+2. `pre-pr-review`: spec drift (for the work this branch adds or changes), standards, security and VAPT checklist in one report, `reports/review/pre-pr-review.md`.
+3. `pr-description`: fills the PR template, including the spec PR link and the `test:` commit SHA.
 
 **Lite:** `pre-pr-review` is optional.
 
@@ -89,9 +99,11 @@ The commands live in `.metayb/ai-kit/commands/`. Cursor and Codex read them from
 
 | Command | Use it to |
 |---|---|
-| `pre-pr-review` | Review the branch: standards, security, VAPT checklist (or one section) |
+| `write-spec` | Draft the `APPLICATION.md` entries for a new feature: APIs, pages, jobs, data changes, integrations |
+| `write-boundary-tests` | Write the entry's boundary tests and confirm they fail |
+| `pre-pr-review` | Review the branch: spec drift, standards, security, VAPT checklist (or one section) |
 | `pr-description` | Fill the PR template |
 | `vet-dependency` | Vet a package before adding or upgrading it (never installs it) |
 | `security-audit` | Weekly whole-repository security audit, `docs/security/audits/<date>.md` |
 
-The plugin's other commands (`write-api-spec`, `new-module`, `write-boundary-tests`) are for projects made from the Metayb template; don't use them here.
+The plugin's `new-module` command is for projects made from the Metayb template (it needs the template's layout); don't use it here.

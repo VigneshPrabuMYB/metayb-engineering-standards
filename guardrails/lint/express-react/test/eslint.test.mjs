@@ -382,7 +382,7 @@ test('the toolkit security rules cannot be switched off inline either', { skip }
 });
 
 test(
-  'boundary test names carry [<api id>][<tag>]; app-level tests [app][auth|limits|errors|abuse] (decided 2026-12-09)',
+  'boundary test names carry [<spec id>][<tag>]; app-level tests [app][auth|limits|errors|abuse] (decided 2026-12-09)',
   { skip },
   async () => {
     const named = (title) =>
@@ -400,6 +400,23 @@ test(
     assert.equal(await titleRule(BOUNDARY, 'returns 404 for another user'), true, 'no tags');
     assert.equal(await titleRule(BOUNDARY, '[notes.get][owner] returns 404'), true, 'unknown tag');
     assert.equal(await titleRule(BOUNDARY, '[Notes][inputs] rejects a bad id'), true, 'id is <feature>.<action>');
+
+    // Every kind of work has a spec (decided 2026-12-16): jobs, data changes and integrations are
+    // tested in the API with their own tags; pages in the web app with page tags.
+    assert.equal(await titleRule(BOUNDARY, '[notes.purge-deleted][runs-once] skips notes already purged'), false);
+    assert.equal(await titleRule(BOUNDARY, '[notes.backfill][rollback] restores the saved titles'), false);
+    assert.equal(await titleRule(BOUNDARY, '[payments.card-webhook][outputs] sends only the amount'), false);
+    assert.equal(
+      await titleRule(BOUNDARY, '[notes.list-page][states] shows the empty state'),
+      true,
+      'page tags live in the web app',
+    );
+    const PAGE = 'src/features/notes/test/notes.list-page.boundary.spec.tsx';
+    const pageRule = async (title) => rules(await lint(PAGE, named(title), 'web')).includes('vitest/valid-title');
+    assert.equal(await pageRule('[notes.list-page][states] shows the empty state'), false);
+    assert.equal(await pageRule('[notes.list-page][access] sends a signed-out user to sign in'), false);
+    assert.equal(await pageRule('[notes.list-page][roles] admin only'), true, 'roles is not a page tag');
+    assert.equal(await pageRule('shows the empty state'), true, 'no tags');
 
     const APP = 'test/app/auth.spec.ts';
     assert.equal(await titleRule(APP, '[app][auth] rejects every non-public route without a token with 401'), false);

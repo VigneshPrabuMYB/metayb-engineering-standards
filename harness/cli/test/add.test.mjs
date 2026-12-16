@@ -60,6 +60,11 @@ test('add: puts the standards in, keeps what the project already has, records th
       assert.ok(existsSync(join(root, kept)), kept);
     }
     assert.equal(existsSync(join(root, '.agents/skills/new-module')), false, 'template-only commands stay out');
+    // Spec first for new features in existing projects too (decided 2026-12-16).
+    for (const command of ['write-spec', 'write-boundary-tests']) {
+      assert.ok(existsSync(join(root, `.agents/skills/${command}/SKILL.md`)), command);
+    }
+    assert.match(readFileSync(join(root, '.metayb/spec-format.md'), 'utf8'), /kind: page/);
     assert.equal(read('.github/pull_request_template.md'), '## Our template\n', "the project's own PR template is kept");
 
     const agents = read('AGENTS.md');

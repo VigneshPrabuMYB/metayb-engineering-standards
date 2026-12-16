@@ -16,10 +16,10 @@ Never change the tier. The pod lead and a standards-group member set it; a lite 
 
 ## 1. Spec first: `APPLICATION.md`
 
-- Before building or changing any API, read its entry in `APPLICATION.md`.
-- **One spec PR per feature.** A spec PR may hold every operation of one feature.
+- **Every piece of work has an entry**, not only APIs: each API operation, page, background job, data change and integration with another system (`kind:` in the entry; the format is in `.metayb/spec-format.md`). Before building or changing any of them, read its entry in `APPLICATION.md`.
+- **One spec PR per feature.** A spec PR holds every entry of one feature.
 - **No approved entry?** Use **draft mode**:
-  1. Run the `write-api-spec` command to draft the entries with `status: draft`.
+  1. Run the `write-spec` command to draft the entries with `status: draft`.
   2. Tell the developer to open **one spec PR** for the feature, containing only the `APPLICATION.md` change, for the pod lead to approve.
   3. You may continue with tests and code on the feature branch. Mark the work DRAFT in your summary.
   4. The code PR **must not merge** until the spec PR is approved and merged. If the lead changes the spec, update tests and code to match first.
@@ -31,21 +31,25 @@ Never change the tier. The pod lead and a standards-group member set it; a lite 
 | Level | Boundaries | Where tested |
 |---|---|---|
 | **App level**, tested once | `auth` (every route requires login unless marked public), `limits` (global rate and body limits), `errors` (error format), `abuse` ("not found" = "not yours") | `apps/api/test/app/`, tags `[app][<boundary>]` |
-| **Per operation, always** | `data-owner`, `roles`, `inputs`, `edge-cases`, `response` | the operation's boundary test file |
-| **Per operation, only when it differs from the app default** | `auth` (e.g. a public route), `limits` (its own limit), `errors` (its own error), `abuse` (e.g. login brute force) | the operation's boundary test file |
-| **When relevant** | `db-schema`, `integrations`, `uploads`, `audit`, `pii` | the operation's boundary test file |
+| **Per API operation, always** | `data-owner`, `roles`, `inputs`, `edge-cases`, `response` | the operation's boundary test file |
+| **Per API operation, only when it differs from the app default** | `auth` (e.g. a public route), `limits` (its own limit), `errors` (its own error), `abuse` (e.g. login brute force) | the operation's boundary test file |
+| **Per API operation, when relevant** | `db-schema`, `integrations`, `uploads`, `audit`, `pii` | the operation's boundary test file |
+| **Per page** | `access`, `data`, `states`; when relevant `inputs`, `edge-cases`, `storage`, `pii` | `apps/web/src/features/<feature>/test/<id>.boundary.spec.tsx` |
+| **Per job** | `trigger`, `caller`, `data-owner`, `runs-once`, `failure`; when relevant `limits`, `audit`, `pii` | the feature's boundary test file in `apps/api` |
+| **Per data change** | `scope`, `runs-once`, `rollback`, `timing`, `approval`; when relevant `audit`, `pii` | the feature's boundary test file in `apps/api` |
+| **Per integration** | `caller`, `inputs`, `outputs`, `failure`, `runs-once`; when relevant `limits`, `pii` | the feature's boundary test file in `apps/api` |
 
-**Lite:** per operation only `data-owner` and `inputs` are required; the rest are recommended. App-level tests still apply.
+**Lite:** fewer tags are required (per API operation only `data-owner` and `inputs`; the other kinds in `.metayb/spec-format.md`); the rest are recommended. App-level tests still apply.
 
 ## 2. Test first (TDD)
 
 Flow: **specify → approve → generate → red → green → refactor**.
 
-1. Create modules only with the generator (`new-module` command). Never hand-build a module.
+1. Generate the pending tests with the generator (`new-module` command), for every kind of entry; it also creates the module for a new API feature. Never hand-build a module.
 2. Write the boundary tests from the entry first (`write-boundary-tests` command). Run them: **they must fail**.
 3. Commit the failing tests with type `test:` **before** any implementation commit.
 4. Implement until they pass. Then refactor with the tests green.
-5. Test names carry tags: `[<api id>][<boundary>] <behaviour>`, e.g. `[notes.get][data-owner] returns 404 for another user's note`. App-level tests use `[app][<boundary>]`.
+5. Test names carry tags: `[<spec id>][<boundary>] <behaviour>`, e.g. `[notes.get][data-owner] returns 404 for another user's note` or `[notes.list-page][states] shows the empty state`. App-level tests use `[app][<boundary>]`.
 6. Every boundary in the entry's `boundaries` has at least one real (not skipped, not todo) test. `db-schema` tests run against the real database, never mocks.
 7. Coverage stays at or above 80% (checked by `npm run verify`).
 
@@ -112,7 +116,7 @@ The API lives in `apps/api/`; the paths below are inside it.
 
 - Branch: `feature/<TICKET>-<slug>`, `fix/<TICKET>-<slug>`, `chore/<slug>`, and `spec/<TICKET>-<slug>` for spec PRs (`main`, `develop`, `release/<version>` also exist). `<TICKET>` matches `ticket_pattern` in `.metayb.yml`.
 - Commit messages follow Conventional Commits and **describe the actual work**: what changed and why. Never "fix", "update", "changes" or "wip".
-- The failing tests for a new API are committed with type `test:` before the code (rule 2.3).
+- The failing tests for new work are committed with type `test:` before the code (rule 2.3).
 - Never use `--no-verify`.
 
 ## 8. Before a PR
@@ -134,8 +138,8 @@ The commands live in `.metayb/ai-kit/commands/`. They are also installed as skil
 
 | Command | Use it to |
 |---|---|
-| `write-api-spec` | Draft the `APPLICATION.md` entries for a feature |
-| `new-module` | Generate a module + pending tagged tests |
+| `write-spec` | Draft the `APPLICATION.md` entries for a feature: APIs, pages, jobs, data changes, integrations |
+| `new-module` | Generate the pending tagged tests (+ the module for a new API feature) |
 | `write-boundary-tests` | Turn pending tests into real failing tests |
 | `pre-pr-review` | Review the branch: spec drift, standards, security, VAPT checklist (or one section) |
 | `pr-description` | Fill the PR template |

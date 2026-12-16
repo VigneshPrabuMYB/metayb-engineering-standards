@@ -18,7 +18,7 @@
 
 | # | Command | Step | Output |
 |---|---|---|---|
-| 1 | `write-api-spec` | Specify | Drafts the feature's `APPLICATION.md` entries (`status: draft`) for one spec PR |
+| 1 | `write-spec` | Specify | Drafts the feature's `APPLICATION.md` entries (`status: draft`), one per API, page, job, data change and integration, for one spec PR |
 | 2 | `new-module` | Generate | Runs the generator: module + pending tagged tests |
 | 3 | `write-boundary-tests` | Red | Turns pending tests into real failing tests from the entry; `test:` commit |
 | 4 | `pre-pr-review` | Self-review / lead sign-off | One review in four sections: spec drift, standards, security, VAPT checklist. `pre-pr-review <section>` runs one section while coding |

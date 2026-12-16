@@ -6,8 +6,9 @@ The *why* and the flow are in `guidelines/TDD.md`. This file fixes the format.
 
 | Kind | Where | Runs against | Runs in | Purpose |
 |---|---|---|---|---|
-| App-level boundary tests | `test/app/*.spec.ts` | The running Nest app over HTTP + PostgreSQL + fake login service | `npm test`, `npm run verify` | Prove the app defaults once: login required unless public, global limits, error format, "not found" = "not yours" |
-| Operation boundary tests | `src/modules/<feature>/test/<feature>.<action>.boundary.spec.ts` | Same as above | `npm test`, `npm run verify` | Prove the boundaries in the operation's `APPLICATION.md` entry |
+| App-level boundary tests | `test/app/*.spec.ts` | The running app over HTTP + PostgreSQL + fake login service | `npm test`, `npm run verify` | Prove the app defaults once: login required unless public, global limits, error format, "not found" = "not yours" |
+| Entry boundary tests | `apps/api/src/modules/<feature>/test/<id>.boundary.spec.ts` (APIs, jobs, data changes, integrations) | Same as above | `npm test`, `npm run verify` | Prove the boundaries in its `APPLICATION.md` entry |
+| Page boundary tests | `apps/web/src/features/<feature>/test/<id>.boundary.spec.tsx` | jsdom, the API mocked at the fetch boundary | `npm test`, `npm run verify` | Prove the boundaries in the page's entry |
 | Smoke tests | `test/smoke/*.spec.ts` | The running app | `npm test`, `npm run verify` | The whole request chain works end to end (no tags) |
 | Unit tests | `src/modules/<feature>/test/*.spec.ts` (not `*.boundary.spec.ts`), `src/core/**/test/*.spec.ts` | In-process, no Docker | `npm run test:unit`, `pre-push`, `npm test`, `npm run verify` | Business rules, core helpers, secure defaults |
 
@@ -27,10 +28,10 @@ describe('[notes.get] GET /v1/notes/{id}', () => {
 });
 ```
 
-- One file per API id. The `describe` names the id and the operation.
-- Every test name starts with `[<api id>][<boundary>]`, or `[app][<boundary>]` in `apps/api/test/app/`. The boundary tag is one of: `auth`, `data-owner`, `roles`, `inputs`, `limits`, `edge-cases`, `abuse`, `errors`, `response`, `db-schema`, `integrations`, `uploads`, `audit`, `pii`.
+- One file per spec id. The `describe` names the id and the operation, page, job, data change or integration.
+- Every test name starts with `[<spec id>][<boundary>]`, or `[app][<boundary>]` in `apps/api/test/app/`. The boundary tag is one of the entry kind's tags (`guidelines/APPLICATION-MD.md`). In `apps/api`: `auth`, `data-owner`, `roles`, `inputs`, `limits`, `edge-cases`, `abuse`, `errors`, `response`, `db-schema`, `integrations`, `uploads`, `audit`, `pii`, and for jobs, data changes and integrations `trigger`, `caller`, `runs-once`, `failure`, `scope`, `rollback`, `timing`, `approval`, `outputs`. In `apps/web` (pages): `access`, `data`, `inputs`, `states`, `edge-cases`, `storage`, `pii`.
 - App-level tags are `auth`, `limits`, `errors`, `abuse`. An operation uses these tags only where it differs from the app default.
-- **Lint enforces the names** (decided 2026-12-09): in `apps/api/test/app/**/*.spec.ts` every `it`/`test` starts with `[app][auth|limits|errors|abuse] `; in `*.boundary.spec.ts` with `[<feature>.<action>][<tag>] `. Unit and smoke tests are free-form. A helper whose name starts with `expect` counts as an assertion.
+- **Lint enforces the names** (decided 2026-12-09): in `apps/api/test/app/**/*.spec.ts` every `it`/`test` starts with `[app][auth|limits|errors|abuse] `; in `apps/api/**/*.boundary.spec.ts` with `[<feature>.<name>][<api tag>] ` and in `apps/web/**/*.boundary.spec.tsx` with `[<feature>.<name>][<page tag>] ` (pages, decided 2026-12-16). Unit and smoke tests are free-form. A helper whose name starts with `expect` counts as an assertion.
 - Every boundary listed in the entry's `boundaries` has at least one test.
 - The app-level route-table test (`apps/api/test/app/auth.spec.ts`) lists every route from the running app and calls each non-public one without a token (401 expected). It also holds `PUBLIC_ROUTES`, the explicit list of public routes (`public: '<reason>'`): adding one fails the test until it is listed, so every new public route is a visible change in the PR (decided 2026-12-09).
 - Test-only features that stand in for real ones (`probeFeature`, `thingsFeature`, `billingFeature` with a signed webhook) live in `apps/api/test/setup/probe.ts`; they are never imported by `src/`.

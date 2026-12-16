@@ -16,6 +16,8 @@
 
 A broken release is fixed by a new PATCH release, never by moving a tag.
 
+**One recorded exception.** On 2026-12-16 the `v0.1.0` tag was moved, the same day it was first pushed, to include the change that lets every kind of work be specified (PLAN R23). The standards owner approved it as a one-off: the release had only just gone to the pod leads. The rule above applies to every later release.
+
 ## Upgrade a project (the developer, not an AI tool)
 
 ```

@@ -32,7 +32,7 @@ Library choices on these pages are defaults, never requirements (R14). The check
 
 | Command | Reads |
 |---|---|
-| `write-api-spec` | The areas the feature touches, for its security self-check |
+| `write-spec` | The areas the feature touches, for its security self-check |
 | `pre-pr-review` (security section) | The areas the change touches, the coverage rows for them, security ADRs, the false-positive log |
 | `security-audit` (weekly) | All areas that apply to the project; writes `docs/security/audits/YYYY-MM-DD.md` |
 | `vet-dependency` | Area 12 and `.metayb/dependency-policy.yml` |

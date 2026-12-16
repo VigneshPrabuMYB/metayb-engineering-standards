@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { checkPinned } from '../check-pinned.mjs';
 import { auditProblems } from '../check-audit.mjs';
 import { licenceAllowed, licenceProblems, productionPackages } from '../check-licences.mjs';
-import { findTodoTests } from '../check-todo-tests.mjs';
+import { findTodoTests, isTestFile } from '../check-todo-tests.mjs';
 import { runSteps } from '../verify.mjs';
 
 // ---------- pinned versions ----------
@@ -131,6 +131,13 @@ test('todo tests: npm run verify fails on any it.todo / test.todo (decided 2026-
     { path: 'src/core/auth/test/policy.spec.ts', text: "it('mentions todo in a name', () => {});" },
   ]);
   assert.deepEqual(found, ['src/modules/notes/test/notes.get.boundary.spec.ts:1', 'src/modules/notes/test/notes.get.boundary.spec.ts:3']);
+});
+
+test('no pending tests: page boundary tests (.tsx) are searched too', () => {
+  assert.ok(isTestFile('apps/web/src/features/notes/test/notes.list-page.boundary.spec.tsx'));
+  assert.ok(isTestFile('apps/api/src/modules/notes/test/notes.get.boundary.spec.ts'));
+  assert.ok(isTestFile('src/x.test.jsx'));
+  assert.equal(isTestFile('apps/web/src/features/notes/notes-page.tsx'), false);
 });
 
 // ---------- verify runner ----------

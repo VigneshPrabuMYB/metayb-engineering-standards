@@ -148,7 +148,7 @@ npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.0 add
 
 What it does:
 
-- **Adds** `.metayb/AGENTS.md` (the rules for existing projects), the security guidance (`.metayb/security/`), the AI commands that fit (`pre-pr-review`, `pr-description`, `vet-dependency`, `security-audit`) and the edit guards for Cursor and Codex, `lefthook.yml` (secrets, banned files, commit message, branch name), `commitlint.config.cjs`, the checks behind `npm run verify`, `.metayb.yml` (`stack: existing-node`) and `.metayb/exceptions.yml`.
+- **Adds** `.metayb/AGENTS.md` (the rules for existing projects), the security guidance (`.metayb/security/`), the AI commands that fit (`write-spec`, `write-boundary-tests`, `pre-pr-review`, `pr-description`, `vet-dependency`, `security-audit`), the spec format (`.metayb/spec-format.md`) and the edit guards for Cursor and Codex, `lefthook.yml` (secrets, banned files, commit message, branch name), `commitlint.config.cjs`, the checks behind `npm run verify`, `.metayb.yml` (`stack: existing-node`) and `.metayb/exceptions.yml`.
 - **Keeps the project's own:** structure, formatting, lint, scripts and dependencies. `AGENTS.md` and `CLAUDE.md` get a pointer to `.metayb/AGENTS.md` at the top; a PR template or AI hook file the project already has is kept and never synced. `.npmrc` gets the 15-day wait and exact versions only for keys it doesn't set.
 - **Records the baseline:** problems the project already has (loose versions, vulnerable or banned packages, licences, TLS settings, pending tests) go into `.metayb/baseline.json`. They show as warnings; only new ones fail. The file can only shrink.
 - **Stops, changing nothing,** when the project isn't a Git repository, uses Yarn or pnpm, has Husky or Lefthook hooks, already has the standards, or has a script named like one the standards need (`verify`, `check:*`, `standards:sync`).
@@ -176,7 +176,7 @@ Docs aligned to the revisions (commands 8 → 5, tiers); `guidelines/AUTHORIZATI
 | Security guidance | `guidelines/security/`: README index, 11 principles, 13 area pages (app setup and logging, login and sessions, who may call an endpoint, reading and writing records, input, files, outbound calls, jobs and machine callers, links, configuration, dependencies, front end…), Checkmarx coverage map. Copied to `.metayb/security/` in every project |
 | Security lint rules | 13 patterns (CSP off, body limit ≥ 1 MB, `trust proxy` true, MD5/SHA-1, string-built SQL, `sql.raw`, multer without limits, TLS off, session advisory locks, Host header, `process.env` destructuring, `Math.random`) plus `eslint-plugin-security` and `eslint-plugin-regexp` (ReDoS); none can be disabled inline |
 | Dependency safety | `check:deps-policy` (banned packages, version floors, names that shadow Node built-ins), `check:tls`, `.npmrc` with a **15-day wait** for new versions and exact versions; install scripts only from an allow-list |
-| AI commands (7) | `write-api-spec` (with a security self-check), `new-module`, `write-boundary-tests`, `pre-pr-review` (spec drift, standards, security with severities, VAPT checklist), `pr-description`, **`vet-dependency`**, **`security-audit`** (weekly). Built for Claude Code, Cursor and Codex |
+| AI commands (7) | `write-spec` (every kind of work, with a security self-check; was `write-api-spec` before 2026-12-16), `new-module`, `write-boundary-tests`, `pre-pr-review` (spec drift, standards, security with severities, VAPT checklist), `pr-description`, **`vet-dependency`**, **`security-audit`** (weekly). Built for Claude Code, Cursor and Codex |
 
 ### R17 phase B · Express API template ✅
 
@@ -247,8 +247,8 @@ Docs aligned to the revisions (commands 8 → 5, tiers); `guidelines/AUTHORIZATI
 specify → approve → generate → red → green → refactor → verify → review → PR
 ```
 
-1. **Spec:** `write-api-spec` drafts the feature's entries in `APPLICATION.md` (`status: draft`). One spec PR per feature, approved by the pod lead (`lite` tier: the entry may go in the code PR).
-2. **Generate:** `npm run gen -- <api id>` (the `new-module` command) creates the module and one pending test per boundary.
+1. **Spec:** `write-spec` drafts the feature's entries in `APPLICATION.md` (`status: draft`): one per API operation, page, background job, data change and integration. One spec PR per feature, approved by the pod lead (`lite` tier: the entry may go in the code PR).
+2. **Generate:** `npm run gen -- <spec id>` (the `new-module` command) creates one pending test per boundary, and the module for a new API feature. A page's tests go in `apps/web`, every other kind's in `apps/api`.
 3. **Red:** `write-boundary-tests` turns them into real failing tests. Commit them as `test:` **before** any implementation.
 4. **Green, then refactor**, with the tests passing.
 5. **Before the PR:** `npm run verify` → `pre-pr-review` → `npm run scan` → `pr-description` fills the PR template.
@@ -283,6 +283,14 @@ Estimates are working time, assuming decisions come quickly. Calendar time is lo
 
 - `v0.1.0` goes to 4–5 pod leads whose projects are about a quarter built: they run `add` on them (section 4b); new projects use `create`. Feedback comes to the standards owner in person, and the repo is updated from it.
 - The repo stays private on the owner's account for now: each pod lead needs read access (added as a collaborator). It moves to the company org after this round.
+
+### v0.1.0 update · spec every kind of work (R23, 2026-12-16)
+
+- Part of `v0.1.0`: the tag was moved to include it (decided 2026-12-16), so the pod leads' `#v0.1.0` command installs it. A project that already ran `add` or `create` gets it with `npm run standards:sync -- 0.1.0`.
+
+- Spec-first covers every kind of work, not only APIs: pages, background jobs, data changes and integrations get `APPLICATION.md` entries with their own boundary tags (`guidelines/APPLICATION-MD.md`).
+- `write-api-spec` is renamed `write-spec`; the generator, the test-name lint rules and `pre-pr-review` cover every kind.
+- Existing projects (`add`) follow spec-first for new features, with `write-spec` and `write-boundary-tests`.
 
 ### v0.1.1 · lint for existing projects (1–2 days)
 
