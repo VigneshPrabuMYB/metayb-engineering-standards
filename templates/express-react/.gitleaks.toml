@@ -1,0 +1,15 @@
+# Metayb standards: Gitleaks settings for the pre-commit secret scan (guardrails/hooks/gitleaks.toml).
+# Every Gitleaks run in the project reads this file: the hook, a developer's own run, a CI scan.
+#
+# All of Gitleaks' own rules stay on. One file is allowed: .metayb/managed.json. The standards write
+# it, and it holds only file paths and their SHA-256 hashes; a hash next to a path such as
+# check-secrets.mjs looks like an API key to the generic-api-key rule (reported 2026-12-17, v0.1.1).
+#
+# This is a managed file: don't add entries here. A false alarm goes to the standards owner.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Metayb: .metayb/managed.json holds only file paths and SHA-256 hashes"
+paths = ['''^\.metayb[\\/]managed\.json$''']

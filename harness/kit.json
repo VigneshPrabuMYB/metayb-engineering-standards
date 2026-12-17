@@ -1,6 +1,6 @@
 {
   "name": "metayb",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Metayb engineering standards AI kit: spec-first TDD commands, self-review checks and edit guards.",
   "author": "Metayb Standards Group",
   "rules": "guidelines/AGENTS.md",
@@ -43,6 +43,7 @@
         "REVIEW.md": "guidelines/REVIEW.md",
         ".metayb/spec-format.md": "guidelines/APPLICATION-MD.md",
         "lefthook.yml": "guardrails/hooks/lefthook.yml",
+        ".gitleaks.toml": "guardrails/hooks/gitleaks.toml",
         "eslint.config.mjs": "guardrails/lint/express-react/eslint.config.mjs",
         ".prettierrc": "coding-standards/format/express-react/.prettierrc",
         ".prettierignore": "coding-standards/format/express-react/.prettierignore",
@@ -96,6 +97,7 @@
         ".metayb/AGENTS.md": "guidelines/AGENTS-existing.md",
         ".metayb/spec-format.md": "guidelines/APPLICATION-MD.md",
         "lefthook.yml": "guardrails/hooks/lefthook-existing.yml",
+        ".gitleaks.toml": "guardrails/hooks/gitleaks.toml",
         "commitlint.config.cjs": "coding-standards/commitlint/commitlint.config.js",
         ".github/pull_request_template.md": "coding-standards/pr-template/pull_request_template.md",
         ".metayb/licences.yml": "guardrails/dependencies/licences.yml",

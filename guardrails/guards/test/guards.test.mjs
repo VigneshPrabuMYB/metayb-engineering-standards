@@ -62,7 +62,9 @@ test('isEnvFile blocks .env files but allows the example file', () => {
 test('protectedReason covers lockfiles, configs and AI-tool settings', () => {
   for (const p of ['package-lock.json', 'lefthook.yml', '.github/workflows/x.yml', 'C:\\work\\app\\.metayb.yml',
     '/work/app/.cursor/hooks.json', '.codex/hooks.json', '.claude/settings.json', '.agents/skills/x/SKILL.md', 'AGENTS.md',
-    'apps/api/.dependency-cruiser.cjs', 'eslint.config.mjs']) {
+    'apps/api/.dependency-cruiser.cjs', 'eslint.config.mjs',
+    // an AI tool must not widen the secret scan's allow-list (v0.1.1)
+    '.gitleaks.toml', '.gitleaksignore', 'C:\\work\\app\\.gitleaks.toml']) {
     assert.ok(protectedReason(p), p);
   }
   for (const p of ['src/modules/notes/notes.service.ts', 'apps/api/src/modules/notes/notes.feature.ts', 'APPLICATION.md', 'test/notes.e2e-spec.ts']) {

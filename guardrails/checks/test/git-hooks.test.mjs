@@ -1,17 +1,18 @@
 // Tests for the checks Lefthook runs: branch name (pre-push), staged files and secret scan (pre-commit).
-// Fake secrets are never needed here: Gitleaks itself is injected.
+// Gitleaks is injected, except in the real-Gitleaks kit test, whose made-up key exists only at run time.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { checkBranch } from '../check-branch.mjs';
 import { checkStagedFiles, MAX_FILE_BYTES } from '../check-staged.mjs';
-import { runSecretScan } from '../check-secrets.mjs';
+import { runSecretScan, SCAN } from '../check-secrets.mjs';
 import { isEnvFile as guardIsEnvFile } from '../../guards/lib/secrets.mjs';
 import { isEnvFile } from '../check-staged.mjs';
 
@@ -142,13 +143,21 @@ test('secrets: fails with install instructions when Gitleaks is missing (decided
   assert.equal(r.ok, false);
   assert.match(r.message, /winget install/);
   assert.match(r.message, /brew install gitleaks/);
+  // winget adds Gitleaks to PATH for terminals opened afterwards only (reported 2026-12-17)
+  assert.match(r.message, /not found on PATH/);
+  assert.match(r.message, /new terminal/);
 });
 
-test('secrets: asks for an upgrade below Gitleaks 8.19 (no `gitleaks git` command)', () => {
-  const { exec } = fakeExec({ version: { status: 0, stdout: 'v8.18.4\n' } });
-  const r = runSecretScan(exec);
-  assert.equal(r.ok, false);
-  assert.match(r.message, /8\.19/);
+test('secrets: asks for an upgrade below Gitleaks 8.20 (8.19.x staged scans find nothing, v0.1.1)', () => {
+  for (const old of ['v8.18.4\n', '8.19.0\n', '8.19.3\n']) {
+    const { exec, calls } = fakeExec({ version: { status: 0, stdout: old } });
+    const r = runSecretScan(exec);
+    assert.equal(r.ok, false, old);
+    assert.match(r.message, /8\.20 or later/);
+    assert.equal(calls.length, 1, 'an old Gitleaks never runs the scan');
+  }
+  const current = fakeExec({ version: { status: 0, stdout: '8.20.0\n' }, git: { status: 0 } });
+  assert.deepEqual(runSecretScan(current.exec), { ok: true });
 });
 
 test('secrets: scans only staged changes, redacted, and fails when Gitleaks finds a leak', () => {
@@ -167,3 +176,42 @@ test('secrets: a Gitleaks crash fails the commit (never passes silently)', () =>
   const { exec } = fakeExec({ version: { status: 0, stdout: '8.28.0\n' }, git: { status: 126, stderr: 'boom' } });
   assert.equal(runSecretScan(exec).ok, false);
 });
+
+// Real Gitleaks over each kit as a project's first commit stages it (reported 2026-12-17: the SHA-256
+// values in .metayb/managed.json looked like API keys). Runs when Gitleaks is on PATH or GITLEAKS names
+// its binary; RELEASING.md step 4 runs it. The planted key is made up at run time, never stored.
+const GITLEAKS = process.env.GITLEAKS || 'gitleaks';
+const hasGitleaks = !spawnSync(GITLEAKS, ['version'], { encoding: 'utf8' }).error;
+const TEMPLATES = join(CHECKS, '..', '..', 'templates');
+
+for (const kit of ['existing-node', 'express-react']) {
+  test(`secrets: real Gitleaks passes the ${kit} kit and still catches a key (v0.1.1)`, { skip: !hasGitleaks && 'Gitleaks not installed (set GITLEAKS to its binary)' }, () => {
+    const repo = mkdtempSync(join(tmpdir(), 'metayb-gitleaks-'));
+    const git = (...args) => spawnSync('git', ['-c', 'core.autocrlf=false', ...args], { cwd: repo, encoding: 'utf8' });
+    const scan = () => spawnSync(GITLEAKS, SCAN, { cwd: repo, encoding: 'utf8' });
+    try {
+      git('init', '-q');
+      writeFileSync(join(repo, 'README.md'), '# app\n');
+      git('add', 'README.md');
+      git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'chore: start the project');
+      const files = spawnSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: join(TEMPLATES, kit), encoding: 'utf8' })
+        .stdout.split('\n')
+        .filter(Boolean);
+      assert.ok(files.includes('.gitleaks.toml') && files.includes('.metayb/managed.json'), 'the kit ships both files');
+      for (const file of files) {
+        mkdirSync(dirname(join(repo, file)), { recursive: true });
+        writeFileSync(join(repo, file), readFileSync(join(TEMPLATES, kit, file)));
+      }
+      git('add', '-A');
+      const clean = scan();
+      assert.equal(clean.status, 0, `the kit itself must pass the secret scan:\n${clean.stdout}${clean.stderr}`);
+
+      mkdirSync(join(repo, 'src'), { recursive: true });
+      writeFileSync(join(repo, 'src', 'settings.js'), `const api_key = "${randomBytes(20).toString('hex')}";\n`);
+      git('add', 'src/settings.js');
+      assert.equal(scan().status, 1, "Gitleaks' own rules still apply to the project's files");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+}

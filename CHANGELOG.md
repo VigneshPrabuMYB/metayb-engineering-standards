@@ -4,6 +4,26 @@ Every change to the standards adds a line under `[Unreleased]` (`governance/RELE
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-17
+
+Fixes the secret scan, which stopped the first commit after `add` (reported by a pod lead on 2026-12-17).
+
+### Fixed
+
+- **Gitleaks flagged `.metayb/managed.json`.** Its SHA-256 values, next to file names such as `check-secrets.mjs`, looked like API keys to Gitleaks' `generic-api-key` rule, so the first commit of every project failed. Projects now get **`.gitleaks.toml`** (from `guardrails/hooks/gitleaks.toml`): all of Gitleaks' own rules, plus one allowed file, `.metayb/managed.json`. It is a managed file, and AI tools may not change it or `.gitleaksignore` without the developer's confirmation.
+- **Gitleaks 8.20 or later is required** (was 8.19). Tested on 2026-12-17: 8.19.0 crashes when a project has a `.gitleaks.toml`, and 8.19.1 to 8.19.3 find nothing in staged changes, so the hook passed every commit. Older versions now fail with "too old; upgrade it".
+- The missing-Gitleaks message says "not found on PATH" and tells a developer who has just installed it to open a new terminal.
+- `add` no longer says "run npm install" to a project with `pnpm-lock.yaml` or `yarn.lock`: following it added a second lockfile.
+- `add` explains how to merge a project's own `.gitleaks.toml` instead of only saying it exists.
+- The template's README now applies the database migrations in its Start steps (`npm run db:deploy -w apps/api`). Without it, a new project's first `npm run verify` failed every database test (`The table public.notes does not exist`). Found in the release checks; it was in `0.1.0` too.
+- A test runs real Gitleaks over both kits as a first commit stages them, and checks a made-up key is still caught (`RELEASING.md` step 4).
+
+### Upgrade steps
+
+- Projects on `0.1.0`, including one whose first commit was refused: `npm run standards:sync -- 0.1.1`, then `--apply`. It adds `.gitleaks.toml` and updates `.metayb/checks/check-secrets.mjs` and the edit guards. A project with its own `.gitleaks.toml` gets a CONFLICT: add `useDefault = true` under `[extend]` and the path `^\.metayb[\\/]managed\.json$` to its allow-list, then sync with `--overwrite` only if the standards' file should replace it.
+- Template projects made with `0.1.0`: the README is the project's own, so `sync` doesn't change it. Add `npm run db:deploy -w apps/api` after `docker compose up -d` in its Start steps, and run it once on a new database.
+- Every developer: `gitleaks version` must print 8.20 or later (`winget upgrade Gitleaks.Gitleaks` / `brew upgrade gitleaks`).
+
 ## [0.1.0] - 2026-12-16
 
 First release, to 4–5 pod leads; their feedback shapes the next versions.

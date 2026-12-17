@@ -4,7 +4,7 @@
       "source": {
         "source": "github",
         "repo": "VigneshPrabuMYB/metayb-engineering-standards",
-        "ref": "v0.1.0"
+        "ref": "v0.1.1"
       },
       "autoUpdate": true
     }

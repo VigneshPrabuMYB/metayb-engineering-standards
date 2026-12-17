@@ -1,5 +1,5 @@
 {
-  "standards_version": "0.1.0",
+  "standards_version": "0.1.1",
   "files": {
     ".agents/skills/pr-description/SKILL.md": "930717dc76eee8a80cabd7972678a9fb52aee5bfe69f0c8bbac6c3b46bf59ed1",
     ".agents/skills/pre-pr-review/SKILL.md": "f1117c592939e51d8933fe9c23a2e7f8da7e7edf2896ab6f7be456533129cf63",
@@ -11,6 +11,7 @@
     ".cursor/hooks.json": "5bfc7970dfe0e35dbfeb21d3ca6fc0603f8fb53ab0eba9af47735ff9750c8ef2",
     ".cursor/rules/metayb.mdc": "c7210c3f9affcf5deec1c3fed7cde662bdf07014b9799a15fd65ca4bcdb1bfbd",
     ".github/pull_request_template.md": "6a18b1c4f8150a5792a210b5c70c47be04f4f7d6501c113a59b47043556a6f57",
+    ".gitleaks.toml": "475f55397483e6f2e6fb1c44e0efb5035f65b09afc600c5cb2a4c8d514bcc174",
     ".metayb/AGENTS.md": "b1f2837a5c8be4eec4aff57c8fd9138353fa1fbe295b14fd1903286d70b3882a",
     ".metayb/ai-kit/commands/pr-description.md": "930717dc76eee8a80cabd7972678a9fb52aee5bfe69f0c8bbac6c3b46bf59ed1",
     ".metayb/ai-kit/commands/pre-pr-review.md": "f1117c592939e51d8933fe9c23a2e7f8da7e7edf2896ab6f7be456533129cf63",
@@ -20,7 +21,7 @@
     ".metayb/ai-kit/commands/write-spec.md": "700e15408b7a50b764b4ad49eef03126294381782470478e4b31d9744918d338",
     ".metayb/ai-kit/guards/block-secrets.mjs": "08bd736f86ae338d13909e21fc332246b7d2d824372f4aa7ebcd114d3211d4fd",
     ".metayb/ai-kit/guards/lib/guard-io.mjs": "8a3e2af6c30f18498f93cd98d4730bd7b46bc9d7df00a13ce02cea6481b1a1c2",
-    ".metayb/ai-kit/guards/lib/protected.mjs": "17bc6e760c3f96610742f79e98f042d282a922ac57708374e3454d216433a9e6",
+    ".metayb/ai-kit/guards/lib/protected.mjs": "5b77899c6ea5c6be548e3b3933a0f19092c234c35de91a14b8fba4ba49e5f367",
     ".metayb/ai-kit/guards/lib/secrets.mjs": "8d46d35fa166a6a8d8eec926fe8b344071f475c8423f48ab84654ceb0f556e7f",
     ".metayb/ai-kit/guards/protect-files.mjs": "01be3ac3cf644c7bcde41c97ec37b72050c0c6e4044e0e4651f1fd3100a6d44f",
     ".metayb/checks/check-audit.mjs": "90c8cfea4e8c61ba702e034d33ca3cb64c220fa7dded590abcb17e750f8ee10a",
@@ -29,7 +30,7 @@
     ".metayb/checks/check-exceptions.mjs": "bd93b4c4854649a7af03acd3666b5489de79ce1f8556bf3d56831d3f7a4d6f5f",
     ".metayb/checks/check-licences.mjs": "e7061d7209abe9cdbb35dc6695c7b666b397e934d00d70dad0b6e549eb9a5a2f",
     ".metayb/checks/check-pinned.mjs": "707b280a9fedd1c4deebcd17abafd5dbaff70dc9588e58226d63ce64dc4bb480",
-    ".metayb/checks/check-secrets.mjs": "f9e6892759310b234d68ee80cc862a06a4c745aedd39a9134444431a92b5c96d",
+    ".metayb/checks/check-secrets.mjs": "ed49558da4e7b2a6c32b6a7342ce66eebd2e7374d4b6c0bec005b7182d9ea7f9",
     ".metayb/checks/check-staged.mjs": "a08d7fbe73ab8f83dc220e69bcf3dd615f4113c8ae4961d86fd9524b363f8e3e",
     ".metayb/checks/check-tls.mjs": "9ecaa09915a98cfb45a8882342da08a9334b2268ec80edd92c59526e77ad445b",
     ".metayb/checks/check-todo-tests.mjs": "ce4cf3eb08aafb4a7037723f53dcab2fae9c2f6faddd81cd0574f626c5aa2109",

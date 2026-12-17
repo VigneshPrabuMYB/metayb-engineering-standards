@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The metayb command (PLAN R18). Run it from this repository, by tag, without installing anything:
-//   npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.0 create <name>
+//   npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.1 create <name>
 //
 //   create <name> [--no-install] [--no-git]   a new project from templates/express-react (M2)
 //   sync [--apply] [--overwrite]              update this project to the version this command comes from (M3)
