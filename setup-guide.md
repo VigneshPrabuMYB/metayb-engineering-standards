@@ -34,7 +34,7 @@ The template is **one repository with npm workspaces**: the Express 5 API in `ap
 | npm | **11.10 or later** | Workspaces, the 15-day package wait (`min-release-age`) and the install-script allow-list (`allowScripts`) |
 | Docker (Desktop or Engine) | current | PostgreSQL and the fake login service for `npm run verify` and local runs |
 | Git | current | Hooks run on commit and push |
-| **Gitleaks** | **8.19 or later** | Secret scan in `pre-commit`; **commits fail without it** (decided 2026-12-09) |
+| **Gitleaks** | **8.20 or later** (8.19.x finds nothing in staged changes) | Secret scan in `pre-commit`; **commits fail without it** (decided 2026-12-09) |
 
 Install Gitleaks once per machine:
 
@@ -143,7 +143,7 @@ For a Node project (npm, a Git repository) that was started before the standards
 ```sh
 cd my-project
 git switch -c chore/add-metayb-standards
-npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.0 add
+npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.1 add
 ```
 
 What it does:
@@ -292,7 +292,11 @@ Estimates are working time, assuming decisions come quickly. Calendar time is lo
 - `write-api-spec` is renamed `write-spec`; the generator, the test-name lint rules and `pre-pr-review` cover every kind.
 - Existing projects (`add`) follow spec-first for new features, with `write-spec` and `write-boundary-tests`.
 
-### v0.1.1 · lint for existing projects (1–2 days)
+### v0.1.1 · secret scan fix (2026-12-17)
+
+- The first commit after `add` failed: Gitleaks read the SHA-256 values in `.metayb/managed.json` as API keys. Projects now get a `.gitleaks.toml` that keeps Gitleaks' rules and allows only that file. Gitleaks 8.20 or later is required (8.19.x finds nothing in staged changes). `add` no longer says "run npm install" to a pnpm or Yarn project. The template README's Start steps apply the database migrations. Projects on `v0.1.0` run `npm run standards:sync -- 0.1.1`.
+
+### v0.1.2 · lint for existing projects (1–2 days)
 
 - Security and size lint rules, and generic architecture rules (no import cycles, no test code imported by app code), added to existing projects as their own ESLint and dependency-cruiser configs next to the project's, with today's findings in the baseline. Delivered with `npm run standards:sync`.
 

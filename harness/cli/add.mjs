@@ -1,5 +1,5 @@
 // metayb add: put the standards into an existing Node project (decided 2026-12-16).
-//   cd my-project && npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.0 add
+//   cd my-project && npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.1 add
 //
 // Copies the existing-project kit (templates/existing-node, assembled from the pillars): the rules as
 // .metayb/AGENTS.md, the AI commands and edit guards, the Git hooks (secrets, banned files, commit
@@ -23,6 +23,11 @@ const NPMRC = join(REPO, 'guardrails', 'dependencies', 'npmrc');
 
 // Files a project may already have its own version of: kept, and never synced.
 const KEEP_THEIRS = new Set(['.github/pull_request_template.md', '.cursor/hooks.json', '.codex/hooks.json']);
+// Files a project may already have its own version of that must hold the standards' settings too.
+const MERGE_HINTS = {
+  '.gitleaks.toml':
+    ".gitleaks.toml exists: merge it by hand with the standards' one (keep useDefault = true and allow the path .metayb/managed.json), ask the standards group",
+};
 // The checks whose existing problems go into the baseline.
 export const BASELINE_CHECKS = [
   'check-pinned',
@@ -46,9 +51,11 @@ function blockers(root, kitPkg) {
   const found = [];
   const pkg = readJson(join(root, 'package.json'));
   if (!has(root, '.git')) found.push('not a Git repository: run git init first (the hooks need it)');
-  for (const lock of ['yarn.lock', 'pnpm-lock.yaml'])
-    if (has(root, lock)) found.push(`${lock}: v0.1 supports npm only (package-lock.json)`);
-  if (!has(root, 'package-lock.json')) found.push('no package-lock.json: run npm install and commit it first');
+  const otherLocks = ['yarn.lock', 'pnpm-lock.yaml'].filter((lock) => has(root, lock));
+  for (const lock of otherLocks) found.push(`${lock}: v0.1 supports npm only (package-lock.json)`);
+  // With another lockfile, npm install would only add a second one (fixed in v0.1.1).
+  if (otherLocks.length === 0 && !has(root, 'package-lock.json'))
+    found.push('no package-lock.json: run npm install and commit it first');
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
   if (deps.husky || has(root, '.husky') || /husky/.test(pkg.scripts?.prepare ?? '')) {
     const hooks = has(root, '.husky') ? readdirSync(join(root, '.husky')).filter((f) => !f.startsWith('_')) : [];
@@ -73,7 +80,7 @@ function sortFiles(root, manifest) {
   for (const path of Object.keys(manifest.files)) {
     if (!has(root, path) || hash(readFileSync(join(root, path), 'utf8')) === manifest.files[path]) continue;
     if (KEEP_THEIRS.has(path)) declined.push(path);
-    else conflicts.push(`${path} exists in this project`);
+    else conflicts.push(MERGE_HINTS[path] ?? `${path} exists in this project`);
   }
   return { declined: declined.sort(), conflicts };
 }
@@ -190,6 +197,6 @@ Next:
   1. ${install ? '' : 'Run npm install (it installs the Git hooks), then '}review the change with git diff and commit it on a chore/ branch,
      e.g. "chore: add the Metayb engineering standards". .metayb/baseline.json lists what was already there.
   2. The pod lead sets ticket_pattern and tier in .metayb.yml (with a standards-group member).
-  3. Install Gitleaks: commits are refused without it (secret scan).
+  3. Install Gitleaks 8.20 or later: commits are refused without it (secret scan).
   4. Read .metayb/AGENTS.md; before a PR run npm run verify.`);
 }

@@ -65,7 +65,7 @@ Hooks can be skipped with `--no-verify`; that is why the PR template asks for th
 - **Licence check:** an **allow-list** (`dependencies/licences.yml`), checked for **production dependencies only**. Anything else needs a `licence:<package>` entry in the project's `.metayb/exceptions.yml` (decided 2026-12-09, register 2026-12-15). Details: `dependencies/express-react/README.md`.
 
 ### Setup facts
-- **Gitleaks** is installed by each developer (`winget install Gitleaks.Gitleaks` / `brew install gitleaks`, 8.19 or newer). `pre-commit` fails without it (decided 2026-12-09). Gitleaks is in maintenance mode; Betterleaks is its successor, to be reviewed later.
+- **Gitleaks** is installed by each developer (`winget install Gitleaks.Gitleaks` / `brew install gitleaks`, 8.20 or newer: 8.19.x finds nothing in staged changes). `pre-commit` fails without it (decided 2026-12-09). Projects get `hooks/gitleaks.toml` as `.gitleaks.toml`: Gitleaks' own rules plus one allowed file, `.metayb/managed.json`, whose SHA-256 values look like API keys (v0.1.1). It is managed and protected from AI edits; a false alarm goes to the standards owner. Gitleaks is in maintenance mode; Betterleaks is its successor, to be reviewed later.
 - **Lefthook installs itself** on `npm install` (its postinstall runs `lefthook install`). In this standards repo, install the template's packages with `CI=true LEFTHOOK=0` (Lefthook's install script skips only when both are set) so no hooks land in this repo's `.git/hooks`; `checks/test/repo-safety.test.mjs` fails if they do.
 - **Line endings:** the template ships `.gitattributes` (`* text=auto eol=lf`) so Prettier and the hooks see LF on Windows too.
 

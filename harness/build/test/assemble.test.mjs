@@ -87,6 +87,31 @@ test('template copies match their pillar sources byte for byte', () => {
   assert.match(byPath.get('templates/express-react/CLAUDE.md'), /^@AGENTS\.md$/m);
 });
 
+test("both kits ship the Gitleaks settings: Gitleaks' rules on, only .metayb/managed.json allowed (v0.1.1)", () => {
+  const source = src('guardrails/hooks/gitleaks.toml');
+  assert.match(source, /^\[extend\]\nuseDefault = true$/m, "Gitleaks' own rules stay on");
+  const allowed = [...source.matchAll(/^paths = \[(.*)\]$/gm)].map((m) => m[1]);
+  assert.deepEqual(allowed, ["'''^\\.metayb[\\\\/]managed\\.json$'''"], 'one allowed path, nothing else');
+  assert.doesNotMatch(source, /^(regexes|stopwords|commits) =/m, 'no allowed values or commits');
+  for (const name of ['express-react', 'existing-node']) {
+    assert.equal(byPath.get(`templates/${name}/.gitleaks.toml`), source, name);
+    const manifest = JSON.parse(byPath.get(`templates/${name}/.metayb/managed.json`));
+    assert.ok(manifest.files['.gitleaks.toml'], `${name}: managed, so sync updates it`);
+  }
+  const regex = new RegExp(source.match(/'''(.*)'''/)[1]);
+  for (const p of ['.metayb/managed.json', '.metayb\\managed.json']) assert.ok(regex.test(p), p);
+  for (const p of ['src/managed.json', '.metayb/managed.json.bak', 'x/.metayb/managed.json', '.metayb/baseline.json'])
+    assert.equal(regex.test(p), false, p);
+});
+
+test("both kits' .metayb.yml carry the release version (written by hand, RELEASING.md step 3)", () => {
+  const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  for (const name of ['express-react', 'existing-node']) {
+    const yml = readFileSync(join(ROOT, `templates/${name}/.metayb.yml`), 'utf8');
+    assert.match(yml, new RegExp(`^standards_version: ${version.replace(/\./g, '\\.')} `, 'm'), name);
+  }
+});
+
 test('every command file is in kit.json and the merged review commands are gone (PLAN R3)', async () => {
   const { readdirSync } = await import('node:fs');
   const files = readdirSync(join(ROOT, kit.commands.source))

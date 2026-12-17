@@ -20,6 +20,7 @@ Built from the Metayb `express-react` template. The rules for people and AI tool
 npm ci
 cp apps/api/env.example apps/api/.env   # local values only; never commit .env
 docker compose up -d                    # PostgreSQL + fake OIDC issuer (localhost only)
+npm run db:deploy -w apps/api           # create the tables; again after pulling new migrations
 npm run dev:api                         # http://localhost:3000/v1/health
 cp apps/web/env.example apps/web/.env.local
 npm run dev:web                         # http://localhost:5173, sign in as a seeded test user

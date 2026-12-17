@@ -17,6 +17,9 @@ export const PROTECTED_NAMES = new Set([
   'AGENTS.md',
   'CLAUDE.md',
   'REVIEW.md',
+  // the secret scan's allow-list and ignore file (v0.1.1)
+  '.gitleaks.toml',
+  '.gitleaksignore',
 ]);
 
 // Guardrail and AI-tool settings: an AI tool must not be able to switch off its own guards.

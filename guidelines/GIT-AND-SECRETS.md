@@ -79,6 +79,6 @@ commitlint enforces the format in the `commit-msg` hook (`coding-standards/git.m
 1. **Treat it as leaked**, even if the commit was never pushed or was deleted: rotate or revoke it immediately.
 2. Tell your pod lead.
 3. Remove it from the code and history as your lead directs.
-4. Add the pattern to the Gitleaks config if it was missed.
+4. If Gitleaks missed it, tell the standards owner so the pattern is added for every project (the project's `.gitleaks.toml` is managed by the standards).
 
 Deleting the line in a new commit is **not** enough: the secret stays in history.

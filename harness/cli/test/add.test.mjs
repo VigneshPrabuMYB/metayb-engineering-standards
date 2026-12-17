@@ -127,6 +127,30 @@ test('add: stops before writing anything when the project does not fit, and says
     assert.equal(existsSync(join(root, '.metayb')), false);
   }));
 
+test('add: asks for npm install only when the project has no lockfile at all (v0.1.1)', () =>
+  inTemp((dir) => {
+    const pnpm = existingProject(dir, { files: { 'pnpm-lock.yaml': 'lockfileVersion: 9.0\n' } });
+    rmSync(join(pnpm, 'package-lock.json'));
+    assert.throws(
+      () => add({ project: pnpm, ...quiet() }),
+      (error) => /pnpm-lock\.yaml: v0\.1 supports npm only/.test(error.message) && !/npm install/.test(error.message),
+      'following "run npm install" would add a second lockfile',
+    );
+    rmSync(join(pnpm, 'pnpm-lock.yaml'));
+    assert.throws(() => add({ project: pnpm, ...quiet() }), /no package-lock\.json: run npm install and commit it first/);
+  }));
+
+test("add: a project's own .gitleaks.toml is a conflict that says what to merge (v0.1.1)", () =>
+  inTemp((dir) => {
+    const root = existingProject(dir, { files: { '.gitleaks.toml': '[extend]\nuseDefault = true\n' } });
+    assert.throws(
+      () => add({ project: root, ...quiet() }),
+      (error) =>
+        /\.gitleaks\.toml exists: merge it by hand/.test(error.message) && /\.metayb\/managed\.json/.test(error.message),
+    );
+    assert.equal(existsSync(join(root, '.metayb')), false);
+  }));
+
 test('add: refuses a project that already has the standards, or is not a Node project', () =>
   inTemp((dir) => {
     const root = existingProject(dir, { files: { '.metayb.yml': 'stack: express-react\n' } });
