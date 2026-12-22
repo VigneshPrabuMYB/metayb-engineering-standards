@@ -4,6 +4,18 @@ Every change to the standards adds a line under `[Unreleased]` (`governance/RELE
 
 ## [Unreleased]
 
+### Added
+
+- A root `README.md` for people using the standards, and guides for starting a project (`docs/START-A-PROJECT.md`), adding the standards to an existing one (`docs/ADD-TO-A-PROJECT.md`), working on this repository (`docs/CONTRIBUTING.md`) and adding a template stack (`docs/ADD-A-STACK.md`). They replace the root `setup-guide.md`. `RELEASING.md` step 3 now lists the docs whose commands name the release tag.
+
+### Fixed
+
+- The template's `README.md` said Gitleaks 8.19 or later; it now says 8.20, the minimum since `0.1.1` (8.19.x finds nothing in staged changes). The commit hook already refused older versions.
+
+### Upgrade steps
+
+- Template projects: the README is the project's own, so `sync` doesn't change it. Change "Gitleaks 8.19 or later" to "8.20 or later" in its Requirements.
+
 ## [0.1.1] - 2026-12-17
 
 Fixes the secret scan, which stopped the first commit after `add` (reported by a pod lead on 2026-12-17).

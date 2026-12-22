@@ -1,8 +1,8 @@
 # HANDOFF · metayb-engineering-standards
 
-Date: 2026-12-21 · State: **`v0.1.1` released** (tag on `main` at `bb18c3b`, PR #5). Out with 4–5 pod leads, who are adding it to existing projects (`add`). Repo tests 158/158; template `verify` 12/12; ZAP scan no FAIL. Working tree: `docs/SUPPORT.md` and this file have uncommitted edits.
+Date: 2026-12-21 · State: **`v0.1.1` released** (tag on `main` at `bb18c3b`, PR #5). Out with 4–5 pod leads, who are adding it to existing projects (`add`). Repo tests 158/158; template `verify` 12/12; ZAP scan no FAIL. Working tree (2026-12-21, branch `chore/handoff-and-support-log`): the user docs are written but uncommitted: root `README.md`, `docs/START-A-PROJECT.md`, `docs/ADD-TO-A-PROJECT.md`, `docs/CONTRIBUTING.md`, `docs/ADD-A-STACK.md`; `setup-guide.md` retired.
 
-Read this first, then `docs/PLAN.md` (§4 revisions R1–R24 override anything older), `docs/SUPPORT.md` (support context and the report log in §8) and `CHANGELOG.md`.
+Read this first, then `docs/CONTRIBUTING.md` (how the repo is worked on), `docs/PLAN.md` (§4 revisions R1–R24 override anything older), `docs/SUPPORT.md` (support context and the report log in §8) and `CHANGELOG.md`.
 
 ---
 
@@ -52,7 +52,7 @@ Developers use it via `npx github:VigneshPrabuMYB/metayb-engineering-standards#v
 
 | Item | Gap → plan |
 |---|---|
-| Existing projects: lint, architecture, size rules | None yet → **v0.1.2**, today's findings into the baseline (planned in setup-guide.md) |
+| Existing projects: lint, architecture, size rules | None yet → **v0.1.2**: security and size lint rules and generic architecture rules (no import cycles, no test code imported by app code) as the standards' own ESLint and dependency-cruiser configs next to the project's, today's findings in the baseline, delivered by `sync` |
 | `add` refuses pnpm/Yarn and Husky | Known limits → pnpm support and adding steps into `.husky/` proposed; **waiting on the owner's decision** (pnpm workspace report, SUPPORT §8) |
 | `ticket_pattern` error message | Example unquoted; pasted as-is, `[A-Z]…` fails to parse as YAML → show it quoted (v0.1.2, one line in `guardrails/checks/lib/project.cjs` + test) |
 | Project already has `lefthook.yml` | Merged by hand → automatic merge later |
@@ -67,8 +67,6 @@ Developers use it via `npx github:VigneshPrabuMYB/metayb-engineering-standards#v
 
 | Item | Notes |
 |---|---|
-| **Root `README.md`** | 5-line stub. Pod leads open the repo now: highest priority |
-| **`docs/START-A-PROJECT.md`, `docs/ADD-A-STACK.md`** | Stubs |
 | **M4 acceptance tests** | `tests/run-acceptance.mjs` is a stub; `tests/fixtures/bad-changes` empty. One bad fixture per guardrail, runner proves each check catches it |
 | **VAPT baseline** `docs/VAPT-MAP.md` | Needed to measure success; owner not chosen |
 | **Rollout measurements** | R22 replaced the pilot; nothing records time to first green endpoint or friction beyond SUPPORT §8 |
@@ -77,14 +75,14 @@ Developers use it via `npx github:VigneshPrabuMYB/metayb-engineering-standards#v
 
 | Who | What |
 |---|---|
-| Owner | pnpm/Husky decision; standards-group names; who prepares the VAPT baseline; announce v0.1.1 (RELEASING step 7); move the repo to the company org after the feedback round |
+| Owner | pnpm/Husky decision; standards-group names; who prepares the VAPT baseline; announce v0.1.1 (RELEASING step 7); move the repo to the company org after the feedback round; re-check Cursor's data terms since the Grok Build rename (before buying or renewing seats); whether AI-reviewer false positives also need a register entry (today: the one-line log in `docs/security/false-positives.md`); how feedback changes rules before 1.0 (a fast lane, or the full process with warn-first) |
 | DevOps | CI running `npm run verify` on PRs (closes the `--no-verify` gap); branch protection requiring **both** a pod lead and a standards-group member on protected paths (CODEOWNERS accepts any one owner); the standards-group GitHub team |
 | Claude admin | Apply `governance/ai-admin-settings/claude-managed-settings.json` (plugin `ref` now `v0.1.1`) |
 | Pod leads | Set `ticket_pattern` (quoted) and `tier` in `.metayb.yml`; one pilot project's push is waiting on this |
 
-### Suggested next steps (owner proposed order, not yet confirmed)
+### Suggested next steps (owner confirmed step 1 on 2026-12-21; the order of the rest is not confirmed)
 
-1. Root `README.md` + `docs/START-A-PROJECT.md` (about half a day).
+1. ~~Root `README.md` + `docs/START-A-PROJECT.md`~~ written 2026-12-21, with `ADD-TO-A-PROJECT.md`, `CONTRIBUTING.md` and `ADD-A-STACK.md`; review and commit.
 2. Owner's pnpm/Husky decision.
 3. v0.1.2: existing-project lint + the quoted `ticket_pattern` example.
 4. Ask DevOps for CI.
