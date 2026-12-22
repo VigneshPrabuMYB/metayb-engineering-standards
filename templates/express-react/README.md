@@ -8,7 +8,7 @@ Built from the Metayb `express-react` template. The rules for people and AI tool
 
 - Node.js 24.9 or later (LTS), npm 11.10 or later
 - Docker (PostgreSQL and the fake login service for local work and `npm run verify`)
-- Gitleaks 8.19 or later, for the `pre-commit` secret scan: `winget install Gitleaks.Gitleaks` (Windows) or `brew install gitleaks` (macOS). Commits fail without it.
+- Gitleaks 8.20 or later (8.19.x finds nothing in staged changes), for the `pre-commit` secret scan: `winget install Gitleaks.Gitleaks` (Windows) or `brew install gitleaks` (macOS). Commits fail without it.
 
 `npm ci` also installs the Git hooks (Lefthook). Before the first push, the pod lead sets `ticket_pattern` in `.metayb.yml`; branch names are checked against it.
 

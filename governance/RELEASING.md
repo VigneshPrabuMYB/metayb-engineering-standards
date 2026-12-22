@@ -4,7 +4,7 @@
 
 1. **Changelog.** Every merged change already has its entry under `## [Unreleased]` in `CHANGELOG.md`. Rename that heading to `## [X.Y.Z] - YYYY-MM-DD` (`VERSIONING.md` says which number) and add a new empty `[Unreleased]`.
 2. **Upgrade steps.** If the release changes anything a project owns (`package.json` scripts or dependencies, `.metayb.yml` keys, `APPLICATION.md` format, `src/` outside `core/security`), the entry has an **Upgrade steps** list: exact, in order, testable. `sync` never changes these files itself.
-3. **Version.** Set `version` in `package.json` and `harness/kit.json` to `X.Y.Z`, and `standards_version` in both kits' `.metayb.yml` (`templates/*/.metayb.yml`, written by hand; a test checks it). Then run `npm run build`: the kits' `.metayb/managed.json` picks it up.
+3. **Version.** Set `version` in `package.json` and `harness/kit.json` to `X.Y.Z`, and `standards_version` in both kits' `.metayb.yml` (`templates/*/.metayb.yml`, written by hand; a test checks it). Then run `npm run build`: the kits' `.metayb/managed.json` picks it up. Change the `#vX.Y.Z` in the commands of the user docs to the new tag: `README.md` (also its "current" version), `docs/START-A-PROJECT.md`, `docs/ADD-TO-A-PROJECT.md`, `docs/SUPPORT.md` (and its "Current release" line), and the usage comments in `harness/cli/metayb.mjs` and `harness/cli/add.mjs`.
 4. **Checks**, all on a clean checkout:
    - `npm test` and `npm run check` in this repository, with Gitleaks installed (or `GITLEAKS` set to its binary) so the secret-scan test runs over both kits instead of being skipped;
    - in `templates/express-react` (installed with `CI=true LEFTHOOK=0 npm ci`): `npm run verify` (all PASS) and `npm run scan` (no FAIL);
