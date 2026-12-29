@@ -38,7 +38,7 @@ exceptions:
 
 | `rule` | Means | Extra field |
 |---|---|---|
-| `eslint:<rule>` | A locked lint rule, on the lines that cite the id | `files` (required) |
+| `eslint:<rule>` | A locked lint rule, on the lines that cite the id. In an existing project (`metayb add`), the standards' lint ignores inline comments: the entry covers its `files` without a comment | `files` (required) |
 | `licence:<package>` | That package's licence is accepted | `licence`: exactly as the package declares it |
 | `package:<name>` | A banned, below-floor or shadowing package is accepted | |
 | `zap:<rule id>` | A ZAP rule's findings are ignored or downgraded | |

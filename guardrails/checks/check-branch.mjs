@@ -1,5 +1,5 @@
 // pre-push: the branch name follows coding-standards/git.md.
-//   feature/<TICKET>-<slug>  fix/<TICKET>-<slug>  spec/<TICKET>-<slug>  chore/<slug>
+//   feature/<TICKET>-<slug> (or feat/, the commit type's spelling; v0.1.2)  fix/<TICKET>-<slug>  spec/<TICKET>-<slug>  chore/<slug>
 //   main  develop  release/<version>
 // <TICKET> matches ticket_pattern in .metayb.yml, which each project must set.
 
@@ -17,7 +17,7 @@ const CHORE = new RegExp(`^chore/${SLUG}$`);
 function rule(ticketSource) {
   return [
     'Allowed branch names (coding-standards/git.md):',
-    '  feature/<TICKET>-<slug>   fix/<TICKET>-<slug>   spec/<TICKET>-<slug>   chore/<slug>',
+    '  feature/<TICKET>-<slug> (or feat/)   fix/<TICKET>-<slug>   spec/<TICKET>-<slug>   chore/<slug>',
     '  main   develop   release/<version>',
     `  <TICKET> matches ${ticketSource}; <slug> is lower-case kebab-case, 3-40 characters.`,
     'Rename the branch: git branch -m <new-name>',
@@ -30,7 +30,7 @@ export function checkBranch(name, meta) {
   if (ticket.error) return { ok: false, message: ticket.error };
   if (name === 'HEAD') return { ok: true }; // detached HEAD: nothing to name
   if (FIXED.test(name) || CHORE.test(name)) return { ok: true };
-  const withTicket = new RegExp(`^(?:feature|fix|spec)/(?:${ticket.source})-${SLUG}$`);
+  const withTicket = new RegExp(`^(?:feature|feat|fix|spec)/(?:${ticket.source})-${SLUG}$`);
   if (withTicket.test(name)) return { ok: true };
   return { ok: false, message: `Branch "${name}" does not follow the naming rule.\n${rule(ticket.source)}` };
 }

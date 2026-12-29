@@ -256,6 +256,28 @@ test('sync: stops on a standards script the project edited, or a project script 
     assert.equal(scriptsOf(project).lint, 'eslint . --max-warnings 0 --cache');
   }));
 
+test('sync: an existing project gets the baseline of checks new to it, once; a template project never (v0.1.2)', async () => {
+  const { baselinesToRecord } = await import('../sync.mjs');
+  inTemp((dir) => {
+    const write = (path, text) => (mkdirSync(join(dir, path, '..'), { recursive: true }), writeFileSync(join(dir, path), text));
+    write('package.json', JSON.stringify({ scripts: { 'lint:standards': 'node .metayb/checks/standards-lint.mjs' } }));
+    assert.deepEqual(baselinesToRecord(dir), [], 'no baseline file: a template project');
+    write('.metayb/baseline.json', JSON.stringify({ checks: { 'check-tls': [] } }));
+    assert.deepEqual(baselinesToRecord(dir), ['verify', 'standards-lint']);
+    write('.metayb/baseline.json', JSON.stringify({ checks: { 'check-tls': [], 'verify-steps': ['lint'] } }));
+    write('.metayb/lint-suppressions.json', '{}');
+    assert.deepEqual(baselinesToRecord(dir), [], 'recorded already: never again');
+  });
+});
+
+test('sync: a check a release widened is recorded again on upgrade past that release, never otherwise (v0.1.2)', async () => {
+  const { widenedChecks } = await import('../sync.mjs');
+  assert.deepEqual(widenedChecks('0.1.1', '0.1.2'), ['check-tls']);
+  assert.deepEqual(widenedChecks('0.1.0', '0.2.0'), ['check-tls']);
+  assert.deepEqual(widenedChecks('0.1.2', '0.1.3'), [], 'already past it');
+  assert.deepEqual(widenedChecks('0.1.0', '0.1.1'), [], 'not reached yet');
+});
+
 test('sync: refuses a folder that is not a Metayb project', () =>
   inTemp((dir) => {
     assert.throws(() => sync({ project: dir, apply: false, log: () => {} }), /\.metayb\/managed\.json/);

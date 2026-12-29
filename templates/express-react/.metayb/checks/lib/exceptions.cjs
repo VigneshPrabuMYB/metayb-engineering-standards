@@ -108,6 +108,7 @@ function citedIds(text) {
 }
 
 module.exports = {
+  covers,
   REGISTER,
   parseRegister,
   loadRegister,

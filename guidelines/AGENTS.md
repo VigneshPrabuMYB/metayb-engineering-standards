@@ -114,7 +114,7 @@ The API lives in `apps/api/`; the paths below are inside it.
 
 ## 7. Git
 
-- Branch: `feature/<TICKET>-<slug>`, `fix/<TICKET>-<slug>`, `chore/<slug>`, and `spec/<TICKET>-<slug>` for spec PRs (`main`, `develop`, `release/<version>` also exist). `<TICKET>` matches `ticket_pattern` in `.metayb.yml`.
+- Branch: `feature/<TICKET>-<slug>` (or `feat/`), `fix/<TICKET>-<slug>`, `chore/<slug>`, and `spec/<TICKET>-<slug>` for spec PRs (`main`, `develop`, `release/<version>` also exist). `<TICKET>` matches `ticket_pattern` in `.metayb.yml`.
 - Commit messages follow Conventional Commits and **describe the actual work**: what changed and why. Never "fix", "update", "changes" or "wip".
 - The failing tests for new work are committed with type `test:` before the code (rule 2.3).
 - Never use `--no-verify`.

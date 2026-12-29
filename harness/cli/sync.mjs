@@ -15,11 +15,16 @@
 // chore/ branch, and reviewed like any change; CHANGELOG.md lists steps for project-owned files.
 // A project given the standards by `metayb add` may have kept its own copy of some files (a PR template,
 // AI-tool hook files): those are listed as `declined` in its managed.json and never synced.
+// Such a project also gets, once, the baseline of a check that is new to it (v0.1.2: the project's
+// own failing steps, the standards' lint), so a new check fails only on new problems there too. A
+// check a release widened (it finds more than before) is recorded again, once, for the same reason:
+// new blocking rules warn for one release first (PLAN R11). Each line added is printed for review.
 
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { recordCheck } from './add.mjs';
 
 const MANIFEST = join('.metayb', 'managed.json');
 const { parseYaml } = createRequire(import.meta.url)('../../guardrails/checks/lib/project.cjs');
@@ -208,8 +213,51 @@ function write(project, source, plan, overwrite) {
   }
 }
 
+// The checks each release widened: old problems they newly find go into the baseline on upgrade.
+const WIDENED = { '0.1.2': ['check-tls'] };
+const parts = (v) => String(v).split('.').map(Number);
+const newer = (a, b) => {
+  const [x, y] = [parts(a), parts(b)];
+  for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+  return false;
+};
+
+/** The checks widened by a release after `from`, up to and including `to`. */
+export function widenedChecks(from, to) {
+  const found = Object.entries(WIDENED)
+    .filter(([version]) => newer(version, from) && !newer(version, to))
+    .flatMap(([, checks]) => checks);
+  return [...new Set(found)];
+}
+
+const recordedLines = (project, check) =>
+  JSON.parse(readText(project, join('.metayb', 'baseline.json')) ?? '{}').checks?.[check] ?? [];
+
+/**
+ * The checks new to an existing project (one with .metayb/baseline.json) whose problems today have
+ * not been recorded yet. Template projects have no baseline: every problem is new there.
+ */
+export function baselinesToRecord(project) {
+  const text = readText(project, join('.metayb', 'baseline.json'));
+  if (text === undefined) return [];
+  const checks = JSON.parse(text).checks ?? {};
+  const scripts = scriptsIn(project, 'package.json') ?? {};
+  const todo = [];
+  if (!('verify-steps' in checks)) todo.push('verify');
+  if ('lint:standards' in scripts && !existsSync(join(project, '.metayb', 'lint-suppressions.json')))
+    todo.push('standards-lint');
+  return todo;
+}
+
 /** Plans the sync, and with apply writes it. Throws SyncError on conflicts unless overwrite. */
-export function sync({ project = process.cwd(), source, apply = false, overwrite = false, log = console.log }) {
+export function sync({
+  project = process.cwd(),
+  source,
+  apply = false,
+  overwrite = false,
+  log = console.log,
+  record = recordCheck,
+}) {
   const plan = planSync(project, source);
   report(plan, log);
   if (!apply) {
@@ -224,6 +272,20 @@ export function sync({ project = process.cwd(), source, apply = false, overwrite
     );
   }
   write(project, source, plan, overwrite);
+  const todo = baselinesToRecord(project);
+  if (todo.length > 0) {
+    log('\nRecording what the project already has for the new checks (.metayb/baseline.json):');
+    for (const check of todo) record(check, project, log);
+  }
+  const widened = readText(project, join('.metayb', 'baseline.json')) === undefined ? [] : widenedChecks(plan.from, plan.to);
+  if (widened.length > 0) {
+    log('\nRecording old problems that widened checks now find (.metayb/baseline.json; review them in git diff):');
+    for (const check of widened) {
+      const before = new Set(recordedLines(project, check));
+      record(check, project, log);
+      for (const line of recordedLines(project, check).filter((l) => !before.has(l))) log(`  + ${check}: ${line}`);
+    }
+  }
   log(`\nUpdated to ${plan.to}. Review with git diff; CHANGELOG.md lists any steps for project-owned files.`);
   return plan;
 }

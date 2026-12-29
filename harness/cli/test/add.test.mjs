@@ -56,7 +56,7 @@ test('add: puts the standards in, keeps what the project already has, records th
     add({ project: root, ...quiet(ran) });
     const read = (path) => readFileSync(join(root, path), 'utf8');
 
-    for (const kept of ['.metayb/AGENTS.md', '.metayb/checks/verify.mjs', '.metayb/security/README.md', 'lefthook.yml', 'commitlint.config.cjs', '.agents/skills/pre-pr-review/SKILL.md', '.cursor/hooks.json', '.codex/hooks.json', '.metayb/exceptions.yml']) {
+    for (const kept of ['.metayb/lint/eslint.config.mjs', '.metayb/lint/dependency-cruiser.cjs', '.metayb/lint/package-lock.json', '.metayb/checks/standards-lint.mjs', '.metayb/AGENTS.md', '.metayb/checks/verify.mjs', '.metayb/security/README.md', 'lefthook.yml', 'commitlint.config.cjs', '.agents/skills/pre-pr-review/SKILL.md', '.cursor/hooks.json', '.codex/hooks.json', '.metayb/exceptions.yml']) {
       assert.ok(existsSync(join(root, kept)), kept);
     }
     assert.equal(existsSync(join(root, '.agents/skills/new-module')), false, 'template-only commands stay out');
@@ -79,6 +79,9 @@ test('add: puts the standards in, keeps what the project already has, records th
     const pkg = JSON.parse(read('package.json'));
     assert.equal(pkg.scripts.lint, 'eslint .', 'own scripts stay');
     assert.equal(pkg.scripts.verify, 'node .metayb/checks/verify.mjs');
+    assert.equal(pkg.scripts['lint:standards'], 'node .metayb/checks/standards-lint.mjs', 'the standards lint (v0.1.2)');
+    // The lint tools install inside .metayb/lint and are never committed.
+    assert.equal(read('.metayb/lint/.gitignore'), 'node_modules/\n');
     assert.equal(pkg.dependencies.express, '^4.21.0', 'loose versions stay: they go into the baseline');
     assert.equal(pkg.devDependencies.lefthook, '2.2.4');
     assert.equal(pkg.allowScripts['lefthook@2.2.4'], true);
@@ -103,6 +106,26 @@ test('add: puts the standards in, keeps what the project already has, records th
       'check-todo-tests',
     ]);
   }));
+
+test('add: without npm install, the steps that need it are named instead of run; the report asks for a history scan (v0.1.2)', () =>
+  inTemp((dir) => {
+    const root = existingProject(dir);
+    const lines = [];
+    const ran = [];
+    add({ project: root, install: false, log: (line) => lines.push(line), runCheck: (check) => ran.push(check) });
+    const text = lines.join('\n');
+    assert.ok(!ran.includes('verify') && !ran.includes('standards-lint'));
+    assert.match(text, /METAYB_RECORD_BASELINE=1 node \.metayb\/checks\/verify\.mjs/);
+    assert.match(text, /METAYB_RECORD_BASELINE=1 node \.metayb\/checks\/standards-lint\.mjs/);
+    assert.match(text, /gitleaks git --redact/);
+    assert.match(text, /rotated/);
+    assert.match(text, /ticket_pattern: '\[A-Z\]/);
+  }));
+
+test('add: with npm install, the project steps and the standards lint are recorded too (v0.1.2)', async () => {
+  const { INSTALLED_BASELINE_CHECKS } = await import('../add.mjs');
+  assert.deepEqual(INSTALLED_BASELINE_CHECKS, ['verify', 'standards-lint']);
+});
 
 test('add: stops before writing anything when the project does not fit, and says every reason', () =>
   inTemp((dir) => {

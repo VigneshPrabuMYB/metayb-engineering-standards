@@ -3,7 +3,8 @@
 // Toolkit's tls-config guard (security area 08).
 //
 // Why a check: the lint rules see `rejectUnauthorized: false` in code, but not a
-// `NODE_TLS_REJECT_UNAUTHORIZED=0` in a script or a container file.
+// `NODE_TLS_REJECT_UNAUTHORIZED=0` in a script or a container file, nor an app's own setting such as
+// `DB_SSL_REJECT_UNAUTHORIZED=false` or `sslmode=no-verify` in an env example (v0.1.2).
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -20,6 +21,12 @@ const PATTERNS = [
     'NODE_TLS_REJECT_UNAUTHORIZED=0 switches off TLS checking for the whole process',
   ],
   [/^\s*strict-ssl\s*=\s*false/, 'strict-ssl=false lets npm install packages over unverified TLS'],
+  // An app's own setting, read by its code (v0.1.2): DB_SSL_REJECT_UNAUTHORIZED=false, rejectUnauthorized: false.
+  [
+    /(?:^|[^A-Za-z0-9_])(?!NODE_TLS_)[A-Za-z0-9_]*reject_?unauthorized["']?\s*[:=]\s*["']?(?:false|0)\b/i,
+    'a *REJECT_UNAUTHORIZED setting of false or 0 switches off certificate checks for that connection',
+  ],
+  [/sslmode=no-verify|PGSSLMODE\s*[:=]\s*["']?no-verify/i, 'sslmode=no-verify accepts any database certificate'],
 ];
 
 export const isTlsSettingsFile = (path) => FILES.test(path) && !path.split('/').includes('node_modules');

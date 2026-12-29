@@ -2,7 +2,7 @@
 
 Context for whoever handles developers' problems with the Metayb engineering standards: the standards owner, a standards-group member, or an AI session started for support. Paste this file into that session as its first message, or point it here. It covers what the standards are, how developers use them, every error the tools print with its cause and fix, the known limits, and how to deal with something new.
 
-Current release: **`v0.1.1`** (2026-12-17: the secret-scan fix, `CHANGELOG.md`), after `v0.1.0` (moved once on 2026-12-16 to include spec-for-every-kind, see `governance/RELEASING.md`). First users: 4–5 pod leads adding the standards to existing projects. Feedback reaches the standards owner in person.
+Current release: **`v0.1.2`** (2026-12-29: existing-project lint, the pilot fixes and `feat/` branches, `CHANGELOG.md`), after `v0.1.1` (2026-12-17: the secret-scan fix) and `v0.1.0` (moved once on 2026-12-16 to include spec-for-every-kind, see `governance/RELEASING.md`). First users: 4–5 pod leads adding the standards to existing projects. Feedback reaches the standards owner in person.
 
 ## 1. Rules for the support session
 
@@ -34,8 +34,8 @@ One repository (`github:VigneshPrabuMYB/metayb-engineering-standards`, private; 
 
 | Situation             | Command                                                                                  | Result                                                                                                                                               |
 | --------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| New project           | `npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.1 create <name>`           | Express + React template, Git initialised, hooks installed                                                                                           |
-| Existing Node project | `npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.1 add` (on a clean branch) | Rules as `.metayb/AGENTS.md`, AI commands and guards, hooks, the dependency checks, `.metayb.yml`; the project's structure, formatting and lint stay |
+| New project           | `npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.2 create <name>`           | Express + React template, Git initialised, hooks installed                                                                                           |
+| Existing Node project | `npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.2 add` (on a clean branch) | Rules as `.metayb/AGENTS.md`, AI commands and guards, hooks, the dependency checks, `.metayb.yml`; the project's structure, formatting and lint stay |
 | Upgrade               | `npm run standards:sync -- <version>` (dry run), then add `--apply`                      | Updates managed files only; stops on files the project edited                                                                                        |
 
 **Before the first run (once per machine):**
@@ -135,9 +135,17 @@ It prints a summary: one PASS / FAIL / SKIP line per check. Fix the FAIL lines f
 | dependency audit                           | A known vulnerability                                                                               | Upgrade the package; if no fix exists, talk to the pod lead (exception). `Could not run npm audit` means network or registry trouble, not a pass |
 | licences                                   | A dependency's licence isn't on the allowed list                                                    | Replace the package or ask for an exception                                                                                                      |
 | dependency policy                          | A banned package, a version below the minimum, or a name that shadows a Node built-in               | Replace or upgrade it                                                                                                                            |
-| TLS                                        | TLS checking switched off (`rejectUnauthorized: false`, `NODE_TLS_REJECT_UNAUTHORIZED=0`)           | Remove it                                                                                                                                        |
+| TLS                                        | TLS checking switched off (`NODE_TLS_REJECT_UNAUTHORIZED=0`, `strict-ssl=false`, and from v0.1.2 `*_REJECT_UNAUTHORIZED=false`, `sslmode=no-verify`) | Remove it                                                                                                                                        |
 | exceptions                                 | `.metayb/exceptions.yml` is invalid, an exception expired, or a disable comment cites an unknown id | Renew or close the exception with the pod lead and a standards-group member                                                                      |
 | `SKIP <step>` (existing projects)          | The project has no such script                                                                      | Not an error; add the script when ready                                                                                                          |
+| `SKIP all tests (coverage not checked) "test" is npm's placeholder script` (v0.1.2) | The `test` script is npm's default `echo "Error: no test specified" && exit 1` | Not an error; add real tests when there are some |
+| `WARN <step> … failed before the standards were added` (v0.1.2) | That project step already failed at `add` (`verify-steps` in `.metayb/baseline.json`) | Not blocking; fix over time, then delete the step from `verify-steps`. A step that passed at `add` and fails now is a FAIL |
+| `all tests (coverage not checked)` (v0.1.2) | The project has no `test:coverage` script, so its own tests ran without coverage | Not an error; the PR reviewer knows coverage wasn't measured |
+| standards lint + architecture: `standards-lint: new findings …` (v0.1.2, existing projects) | New code breaks a standards security or size rule | Fix it (the message names the security area). If a file has more findings of a rule than recorded, all of that rule's findings in the file are listed: fix the new one. Inline `eslint-disable` has no effect; a wrong rule needs an `eslint:` exception with `files` |
+| `standards-lint: new architecture findings …` | A new import cycle, or app code importing test code | Break the cycle (move the shared part to its own module) or move the helper out of the test folder |
+| `standards-lint: could not install the standards' lint tools` | First run without network, or a proxy blocks npm | Retry online, or `npm ci --prefix .metayb/lint --ignore-scripts` |
+| `standards-lint: warning: could not parse <file>` | Syntax the standards' parser doesn't read (e.g. Flow types, Vue/Svelte files) | Not blocking; that file isn't checked by the standards' lint |
+| `check-tls: … a *REJECT_UNAUTHORIZED setting of false or 0 …` or `sslmode=no-verify` (v0.1.2) | An env example or YAML file turns off certificate checks for a connection | Remove it and fix the certificate trust (CA bundle). Found on upgrade from v0.1.1, it is recorded as a warning by `sync` |
 | `… baseline.json is not valid JSON`        | The baseline file was edited by hand and broken                                                     | Restore it from Git                                                                                                                              |
 
 ### AI tools
@@ -163,7 +171,7 @@ It prints a summary: one PASS / FAIL / SKIP line per check. Fix the FAIL lines f
 | `status is draft: open the spec PR, then run with --draft`      | Standard tier: open the spec PR, then `npm run gen -- <id> --draft` |
 | `<file> already exists; nothing was changed`                    | The tests were generated before; edit them                          |
 
-## 5. Known limits and known bugs (v0.1.0, v0.1.1)
+## 5. Known limits and known bugs (v0.1.0, v0.1.1, v0.1.2)
 
 | Item                                                          | Effect                                                                                                          | Status                                                                                                                                                                 |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -172,7 +180,10 @@ It prints a summary: one PASS / FAIL / SKIP line per check. Fix the FAIL lines f
 | **Misleading message** | With `pnpm-lock.yaml` or `yarn.lock`, `add` also says "run npm install"; following it creates a second lockfile | **Fixed in v0.1.1** |
 | **Secret scan refuses the first commit** (v0.1.0) | Gitleaks reads the SHA-256 values in `.metayb/managed.json` as API keys | **Fixed in v0.1.1** (`.gitleaks.toml`); `v0.1.0` projects run `npm run standards:sync -- 0.1.1` |
 | **Gitleaks 8.19.x passed every commit** (v0.1.0 allowed it) | 8.19.0 crashes with a `.gitleaks.toml`; 8.19.1–8.19.3 find nothing in staged changes | **Fixed in v0.1.1**: 8.20 or later is required |
-| Existing projects: no lint, architecture or size rules        | Only the rules in `.metayb/AGENTS.md`, hooks and dependency checks apply                                        | v0.1.2, with today's findings in the baseline                                                                                                                          |
+| Existing projects: no lint, architecture or size rules | Only the rules in `.metayb/AGENTS.md`, hooks and dependency checks applied | **Fixed in v0.1.2** (`npm run lint:standards`, old findings recorded) |
+| `verify` failed on day one for existing projects; TLS settings in env examples missed; coverage line misleading; slow commit-message hook; `pre-pr-review` asked for missing commands | Pilot report 2026-12-28 | **Fixed in v0.1.2** |
+| Standards lint takes 15–30 s at push on a slow machine | ESLint and the TypeScript parser start up each time | Accepted; it runs at push, not commit |
+| Standards lint: no type-aware rules, no Vue/Svelte | It parses without a tsconfig so it works in any project | Later, if projects need it |
 | No browser end-to-end tests in the template | Web tests are component tests with a mocked API | Later, if projects show a need |
 | Rate limits count per app instance | With several instances, each counts on its own | A shared limit belongs to the gateway (DevOps) or a shared store |
 | Existing projects: no generator, no ZAP scan                  | `new-module` and `npm run scan` are template-only                                                               | By design for v0.1                                                                                                                                                     |
@@ -188,7 +199,7 @@ A developer who is blocked by a correct-looking check with a valid reason asks f
 
 1. The pod lead and a standards-group member approve it.
 2. The developer records it in `.metayb/exceptions.yml` as `EX-NNN`, with the rule, files, reason, fix plan, approvers and an expiry (90 days at most).
-3. A disabled lint rule cites it on the line: `// eslint-disable-next-line <rule> -- EX-001 <why>`.
+3. A disabled lint rule cites it on the line: `// eslint-disable-next-line <rule> -- EX-001 <why>` (template projects). In an existing project the standards' lint ignores inline comments: the entry's `files` are what it covers.
 
 `verify` fails on an expired or unknown id. An AI tool may never write the register.
 
@@ -220,3 +231,4 @@ A developer who is blocked by a correct-looking check with a valid reason asks f
 | 2026-12-17 | Pilot frontend project: once Gitleaks runs, it flags the SHA-256 values in `.metayb/managed.json` | **Standards bug, reproduced** with Gitleaks 8.30.1 on both kits (3 findings `add`, 15 `create`); testing also found 8.19.x passes every staged scan. The same team's backend project would hit it too | Fixed in v0.1.1 (PR #5, tag `v0.1.1`). The project's secret scan then passed |
 | 2026-12-17 | Pilot frontend project: commit refused by commitlint: `header must not be longer than 100 characters, current length is 313` and `subject-max-length` | Project change: the whole message, body and `Co-Authored-By` included, was one `-m`, so it became the header | Told the developer: one `-m` per paragraph (subject, body, trailer), no `-a`; confirm `standards_version: 0.1.1`. Next: pod lead sets `ticket_pattern` before the push |
 | 2026-12-17 | Pilot frontend project: push refused, `check-branch: ticket_pattern is not set in .metayb.yml` | Project change (expected until the pod lead sets it). Papercut: the message's example has no quotes, and pasted unquoted it fails to parse | Open: pod lead sets `ticket_pattern` (quoted) and `tier`. Proposed for v0.1.2: show the example in quotes |
+| 2026-12-28 | Pilot existing project (live, ~8 months, frontend + backend), trial of v0.1.1 on local copies: 11 items. `rejectUnauthorized: false` in code and `DB_SSL_REJECT_UNAUTHORIZED=false` in an env example passed `check:tls`; `verify` failed on day one (45 old lint errors, npm's placeholder test script); coverage line PASS without coverage; `xlsx` 0.20.3 (SheetJS CDN) banned; ~30 licence lines for per-platform builds; `feat/` branches refused; unquoted `ticket_pattern` example; commit-message hook ~10 s; no rule for work in progress; suggest a history scan; `pre-pr-review` asked for missing commands | 6 standards bugs (TLS gap and day-one `verify` reproduced; commit hook speed reproduced), 2 working as written (SheetJS ban, `feature/`), 1 docs gap, 2 suggestions | **Fixed in v0.1.2**, except as decided by the owner: SheetJS ban kept (CDN copy included; replace over time or an approved `package:xlsx` exception), MPL-2.0 stays off the licence list. `feat/` accepted. The upgrade test then found that the wider `check:tls` would fail old settings right after `sync`; `sync` now records them once and prints each line |

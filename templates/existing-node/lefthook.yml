@@ -3,10 +3,11 @@
 #
 #   pre-commit  secrets (Gitleaks) and banned files, staged files only
 #   commit-msg  Conventional Commit that describes the actual work
-#   pre-push    branch name
+#   pre-push    branch name; the standards' lint on the files being pushed (v0.1.2)
 #
 # The project's own formatting, lint and tests are not changed by the standards. `npm run verify`
-# runs them (where the scripts exist) with the dependency checks before a PR.
+# runs them (where the scripts exist) with the standards' lint and the dependency checks before a PR.
+# Tools run with `node <their entry file>`, not npx: npx adds seconds to every commit (v0.1.2).
 # Skipping hooks (--no-verify) is not allowed (.metayb/AGENTS.md rule 7).
 
 pre-commit:
@@ -19,9 +20,13 @@ pre-commit:
 commit-msg:
   jobs:
     - name: commit message
-      run: npx commitlint --config commitlint.config.cjs --edit {1}
+      run: node node_modules/@commitlint/cli/cli.js --config commitlint.config.cjs --edit {1}
 
 pre-push:
   jobs:
     - name: branch name
       run: node .metayb/checks/check-branch.mjs
+    # Security and size rules, old findings excepted (.metayb/lint-suppressions.json); verify lints everything.
+    - name: standards lint
+      glob: '*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'
+      run: node .metayb/checks/standards-lint.mjs --files {push_files}

@@ -1,6 +1,6 @@
 # HANDOFF · metayb-engineering-standards
 
-Date: 2026-12-21 · State: **`v0.1.1` released** (tag on `main` at `bb18c3b`, PR #5). Out with 4–5 pod leads, who are adding it to existing projects (`add`). Repo tests 158/158; template `verify` 12/12; ZAP scan no FAIL. Working tree (2026-12-21, branch `chore/handoff-and-support-log`): the user docs are written but uncommitted: root `README.md`, `docs/START-A-PROJECT.md`, `docs/ADD-TO-A-PROJECT.md`, `docs/CONTRIBUTING.md`, `docs/ADD-A-STACK.md`; `setup-guide.md` retired.
+Date: 2026-12-29 · State: **`v0.1.2` released** (2026-12-29, tag on the merge commit of the `fix/v0.1.2` PR): the standards' own lint for existing projects (PLAN R26) and the 11 fixes from a pilot's trial (`docs/SUPPORT.md` §8, 2026-12-28). Repo tests 174 (173 pass with `GITLEAKS` set; the Lefthook-in-repo test skips in a worktree). Tested end to end on Windows: `add` on a pilot-shaped backend, real hooks and push, `sync` from a real v0.1.1 project, `create` and commits in a template project. pnpm and Husky support (PLAN R25, `v0.2.0`) is separate, uncommitted on `feat/pnpm-husky` in the main checkout; it will need rebasing on v0.1.2 (both touch `verify.mjs`, `add.mjs`, `lefthook-existing.yml`, `project.cjs`, `SUPPORT.md`).
 
 Read this first, then `docs/CONTRIBUTING.md` (how the repo is worked on), `docs/PLAN.md` (§4 revisions R1–R24 override anything older), `docs/SUPPORT.md` (support context and the report log in §8) and `CHANGELOG.md`.
 
@@ -52,9 +52,10 @@ Developers use it via `npx github:VigneshPrabuMYB/metayb-engineering-standards#v
 
 | Item | Gap → plan |
 |---|---|
-| Existing projects: lint, architecture, size rules | None yet → **v0.1.2**: security and size lint rules and generic architecture rules (no import cycles, no test code imported by app code) as the standards' own ESLint and dependency-cruiser configs next to the project's, today's findings in the baseline, delivered by `sync` |
+| Existing projects: lint, architecture, size rules | **Built in v0.1.2** (`.metayb/lint/`, own tools and lockfile; `npm run lint:standards` in `verify` and `pre-push`; old findings in `.metayb/lint-suppressions.json` and `.metayb/arch-known-violations.json`). No type-aware rules, no Vue/Svelte |
 | `add` refuses pnpm/Yarn and Husky | Known limits → pnpm support and adding steps into `.husky/` proposed; **waiting on the owner's decision** (pnpm workspace report, SUPPORT §8) |
-| `ticket_pattern` error message | Example unquoted; pasted as-is, `[A-Z]…` fails to parse as YAML → show it quoted (v0.1.2, one line in `guardrails/checks/lib/project.cjs` + test) |
+| `ticket_pattern` error message | **Fixed in v0.1.2** (example quoted in the error, `add` and `create`) |
+| Template audit failure (`mysql2` ≤ 3.24.6 under the Prisma CLI, GHSA-f763-mv98-7rv9) | **Fixed in v0.1.2**: override to 3.26.6. npm 11 doesn't apply a new override to an existing lockfile entry (and drops the package if the entry is deleted), so the lockfile entry was replaced by hand and checked with `npm ci`, `npm install` and the audit. Template `verify` 12/12, `scan` 0 failing |
 | Project already has `lefthook.yml` | Merged by hand → automatic merge later |
 | Test-first commit order | Checked only by the pod lead → optional automated check later |
 | Cursor guard | Whether a deny stops the write before it happens is unverified → test on a real install |
@@ -118,6 +119,7 @@ Release: `governance/RELEASING.md`. Step 3 means `package.json`, `harness/kit.js
 
 - **Memory is tight** (16 GB). Heavy runs (`verify`, `npm ci`) get killed if Chrome/Teams are open; the owner has approved closing them. A forked shell can fail with "Resource temporarily unavailable": retry.
 - **Lefthook leaks into this repo** unless template packages are installed with `CI=true LEFTHOOK=0` (both).
+- **Template in a worktree:** the Prisma client (`apps/api/src/generated/`) isn't in Git, so a new worktree's type check, architecture and tests fail until `DATABASE_URL=postgresql://app:local_only@localhost:5434/app npx prisma generate --schema apps/api/prisma/schema.prisma`. npm commands in the template can delete it again: regenerate before `verify`.
 - **Ports:** 5432 = a native PostgreSQL, 5433 = another project's container. Use `DB_PORT=5434`. Docker Desktop is usually not running: start it first.
 - **Gitleaks is not installed** on this machine. Session 2026-12-17 used binaries in a temporary scratch folder (gone now); download a release from `gitleaks/gitleaks` with `gh release download` and check its checksum, or ask the owner to `winget install Gitleaks.Gitleaks`.
 - In `PATH`, use POSIX paths (`/c/Users/...`) in Git Bash, not `C:/...`.
