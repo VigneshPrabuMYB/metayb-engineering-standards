@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The metayb command (PLAN R18). Run it from this repository, by tag, without installing anything:
-//   npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.1 create <name>
+//   npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.2 create <name>
 //
 //   create <name> [--no-install] [--no-git]   a new project from templates/express-react (M2)
 //   sync [--apply] [--overwrite]              update this project to the version this command comes from (M3)
@@ -87,7 +87,8 @@ export function create(name, { cwd = process.cwd(), install = true, git = true, 
 Created ${name} in ${target}.
 
 Next:
-  1. The pod lead sets ticket_pattern and tier in .metayb.yml (with a standards-group member).
+  1. The pod lead sets ticket_pattern and tier in .metayb.yml (with a standards-group member), in quotes,
+     e.g. ticket_pattern: '[A-Z][A-Z0-9]+-[0-9]+'.
   2. cd ${name}, then follow README.md: env files, docker compose up -d, npm run dev:api / dev:web.
   3. Keep or delete the notes example (APPLICATION.md says how).`);
   return target;

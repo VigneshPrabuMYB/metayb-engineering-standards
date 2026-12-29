@@ -1,0 +1,13 @@
+{
+  "name": "metayb-standards-lint-tools",
+  "private": true,
+  "description": "The standards' own lint tools for an existing project. Installed here, apart from the project's own.",
+  "devDependencies": {
+    "dependency-cruiser": "18.9.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-regexp": "3.3.3",
+    "eslint-plugin-security": "4.2.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

@@ -3,6 +3,7 @@
   "private": true,
   "description": "Not a project: what `metayb add` merges into an existing project's package.json.",
   "scripts": {
+    "lint:standards": "node .metayb/checks/standards-lint.mjs",
     "check:todo": "node .metayb/checks/check-todo-tests.mjs",
     "check:pinned": "node .metayb/checks/check-pinned.mjs",
     "check:audit": "node .metayb/checks/check-audit.mjs",

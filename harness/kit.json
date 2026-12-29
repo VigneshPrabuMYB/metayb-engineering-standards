@@ -1,6 +1,6 @@
 {
   "name": "metayb",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Metayb engineering standards AI kit: spec-first TDD commands, self-review checks and edit guards.",
   "author": "Metayb Standards Group",
   "rules": "guidelines/AGENTS.md",
@@ -103,7 +103,12 @@
         ".metayb/licences.yml": "guardrails/dependencies/licences.yml",
         ".metayb/dependency-policy.yml": "guardrails/dependencies/policy.yml",
         ".metayb/checks/": "guardrails/checks/",
-        ".metayb/security/": "guidelines/security/"
+        ".metayb/security/": "guidelines/security/",
+        ".metayb/lint/eslint.config.mjs": "guardrails/lint/existing-node/eslint.config.mjs",
+        ".metayb/lint/dependency-cruiser.cjs": "guardrails/lint/existing-node/dependency-cruiser.cjs",
+        ".metayb/lint/package.json": "guardrails/lint/existing-node/package.json",
+        ".metayb/lint/package-lock.json": "guardrails/lint/existing-node/package-lock.json",
+        ".metayb/lint/.gitignore": "guardrails/lint/existing-node/gitignore"
       },
       "managedScripts": [
         "package.json"

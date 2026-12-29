@@ -8,8 +8,8 @@ The rules, checks and AI-tool setup every Metayb project follows, released toget
 
 | You want to | Do this | Guide |
 |---|---|---|
-| Start a **new** project | `npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.1 create <name>` | [`docs/START-A-PROJECT.md`](docs/START-A-PROJECT.md) |
-| Add the standards to an **existing** Node project | `npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.1 add` (inside it, on a `chore/` branch) | [`docs/ADD-TO-A-PROJECT.md`](docs/ADD-TO-A-PROJECT.md) |
+| Start a **new** project | `npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.2 create <name>` | [`docs/START-A-PROJECT.md`](docs/START-A-PROJECT.md) |
+| Add the standards to an **existing** Node project | `npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.2 add` (inside it, on a `chore/` branch) | [`docs/ADD-TO-A-PROJECT.md`](docs/ADD-TO-A-PROJECT.md) |
 | **Upgrade** a project to a newer release | `npm run standards:sync -- <version>` (shows the plan), then add `--apply` | [`governance/RELEASING.md`](governance/RELEASING.md), "Upgrade a project" |
 | Fix an error a hook or check printed | Find the message | [`docs/SUPPORT.md`](docs/SUPPORT.md) §4 |
 | Change the standards themselves | Open a PR here | [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) |

@@ -115,6 +115,24 @@ test('licences: a disallowed or missing licence fails unless excepted with a rea
   assert.match(missing.join('\n'), /b@2.0.0: no licence declared/);
 });
 
+test('licences: per-platform builds of one package are shown as one line; the baseline keeps one per package (v0.1.2)', async () => {
+  const { groupLicenceLines } = await import('../check-licences.mjs');
+  const lines = [
+    'lightningcss@1.30.1: MPL-2.0 is not on the allowed list',
+    'lightningcss-darwin-arm64@1.30.1: MPL-2.0 is not on the allowed list',
+    'lightningcss-linux-x64-gnu@1.30.1: MPL-2.0 is not on the allowed list',
+    'lightningcss-win32-x64-msvc@1.30.1: MPL-2.0 is not on the allowed list',
+    '@img/sharp-libvips-linux-x64@1.2.0: LGPL-3.0-or-later is not on the allowed list',
+    '@img/sharp-libvips-darwin-arm64@1.2.0: LGPL-3.0-or-later is not on the allowed list',
+    'left-pad@1.0.0: no licence declared',
+  ];
+  assert.deepEqual(groupLicenceLines(lines), [
+    'lightningcss@1.30.1 and 3 platform builds (darwin-arm64, linux-x64-gnu, win32-x64-msvc): MPL-2.0 is not on the allowed list',
+    '@img/sharp-libvips@1.2.0, 2 platform builds (darwin-arm64, linux-x64): LGPL-3.0-or-later is not on the allowed list',
+    'left-pad@1.0.0: no licence declared',
+  ]);
+});
+
 test('licences: an exception needs a reason and must name the licence actually found', () => {
   const readPackageJson = () => ({ license: 'MIT' });
   const noReason = licenceProblems({ lock: LOCK, allowed: ALLOWED, exceptions: [{ package: 'c', licence: 'EPL-2.0' }], readPackageJson });
@@ -188,7 +206,7 @@ test('verify: a step whose script the project does not define is reported as SKI
 test("verify: an existing project's own script stands in for a missing one, and the summary says so", () => {
   const ran = [];
   const result = runSteps(
-    [{ name: 'all tests + coverage >= 80%', script: 'test:coverage', or: ['test'] }],
+    [{ name: 'all tests + coverage >= 80%', script: 'test:coverage', or: ['test'], fallbackName: 'all tests (coverage not checked)' }],
     (script) => (ran.push(script), 0),
     { test: 'jest' },
   );
@@ -197,6 +215,56 @@ test("verify: an existing project's own script stands in for a missing one, and 
     result.results.map((r) => [r.ok, r.skipped, r.ran]),
     [[true, false, 'test']],
   );
+  // The summary must not claim coverage when only the project's tests ran (v0.1.2).
+  assert.equal(result.results[0].label, 'all tests (coverage not checked)');
+});
+
+test("verify: npm's placeholder test script is SKIP, not a failing test step (v0.1.2)", () => {
+  const ran = [];
+  const result = runSteps(
+    [{ name: 'all tests + coverage >= 80%', script: 'test:coverage', or: ['test'], fallbackName: 'all tests (coverage not checked)' }],
+    (script) => (ran.push(script), 1),
+    { test: 'echo "Error: no test specified" && exit 1' },
+  );
+  assert.deepEqual(ran, []);
+  assert.equal(result.ok, true);
+  assert.equal(result.results[0].skipped, true);
+  assert.match(result.results[0].why, /placeholder/);
+});
+
+test('verify: a step that already failed when the standards were added is WARN, not FAIL; a new failure fails (v0.1.2)', () => {
+  const steps = [
+    { name: 'lint', script: 'lint' },
+    { name: 'type check', script: 'typecheck' },
+    { name: 'licences', script: 'check:licences' },
+  ];
+  const scripts = { lint: 'eslint .', typecheck: 'tsc', 'check:licences': 'node x' };
+  const known = runSteps(steps, (s) => (s === 'lint' ? 1 : 0), scripts, { failingBefore: ['lint'] });
+  assert.equal(known.ok, true);
+  assert.deepEqual(
+    known.results.map((r) => [r.script, r.ok, r.warned ?? false]),
+    [
+      ['lint', true, true],
+      ['typecheck', true, false],
+      ['check:licences', true, false],
+    ],
+  );
+  const fresh = runSteps(steps, (s) => (s === 'typecheck' ? 1 : 0), scripts, { failingBefore: ['lint'] });
+  assert.equal(fresh.ok, false, 'type check passed when the standards were added');
+  // The standards' own checks are never excused this way: they have their own baseline.
+  const own = runSteps(steps, (s) => (s === 'check:licences' ? 1 : 0), scripts, { failingBefore: ['check:licences'] });
+  assert.equal(own.ok, false);
+});
+
+test("verify: which project steps fail today is what add records (the project's own scripts only)", async () => {
+  const { failingProjectSteps } = await import('../verify.mjs');
+  const results = [
+    { script: 'lint', ran: 'lint', ok: false, skipped: false },
+    { script: 'test:coverage', ran: 'test', ok: false, skipped: false },
+    { script: 'typecheck', ok: true, skipped: true },
+    { script: 'check:audit', ran: 'check:audit', ok: false, skipped: false },
+  ];
+  assert.deepEqual(failingProjectSteps(results), ['lint', 'test:coverage']);
 });
 
 // ---------- TLS settings outside the code (from the MYB SD toolkit's tls-config guard) ----------
@@ -218,6 +286,20 @@ test('tls: TLS checking switched off in scripts, env examples, Docker, YAML or .
   assert.deepEqual(
     tlsProblems(files).map((p) => p.split('  ')[0]),
     ['package.json:2', '.npmrc:2', 'apps/api/env.example:2', 'docker-compose.yml:4'],
+  );
+});
+
+test('tls: an app setting that turns off certificate checks in an env example or YAML fails too (v0.1.2)', () => {
+  const files = [
+    { path: '.env.example', text: 'DB_SSL=true\nDB_SSL_REJECT_UNAUTHORIZED=false\nREDIS_REJECT_UNAUTHORIZED=0\n' },
+    { path: 'env.example', text: 'DATABASE_URL=postgresql://u:p@db:5432/app?sslmode=no-verify\nPGSSLMODE=no-verify\n' },
+    { path: 'config/db.yml', text: 'ssl:\n  rejectUnauthorized: false\n' },
+    { path: '.env.sample', text: 'DB_SSL_REJECT_UNAUTHORIZED=true\nSSL_MODE=verify-full\n' },
+    { path: 'src/db.js', text: 'ssl: { rejectUnauthorized: false }' }, // code: the standards lint's job
+  ];
+  assert.deepEqual(
+    tlsProblems(files).map((p) => p.split('  ')[0]),
+    ['.env.example:2', '.env.example:3', 'env.example:1', 'env.example:2', 'config/db.yml:2'],
   );
 });
 

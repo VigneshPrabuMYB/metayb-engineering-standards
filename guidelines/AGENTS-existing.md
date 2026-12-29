@@ -21,6 +21,8 @@ Never change the tier. The pod lead and a standards-group member set it.
 - `.metayb/baseline.json` lists the problems the project already had when the standards were added. The checks report them as warnings; **new** problems fail.
 - Never add a line to the baseline. Fix the code, or ask the developer to record an approved exception in `.metayb/exceptions.yml`.
 - When you fix a baselined problem, delete its line from the baseline in the same change (the developer confirms the edit).
+- The standards' own lint (section 7) keeps its old findings in `.metayb/lint-suppressions.json` and `.metayb/arch-known-violations.json`, recorded once. They only shrink: after fixing old findings, the developer runs `npm run lint:standards -- --prune`.
+- A project step (type check, lint, formatting, tests) that already failed when the standards were added shows as `WARN` in `verify`, not `FAIL`; one that passed then must keep passing.
 - Code you touch should leave a file no worse than you found it. You don't have to fix unrelated old code.
 
 ## 2. Spec first for new features
@@ -40,6 +42,7 @@ Never change the tier. The pod lead and a standards-group member set it.
 3. Implement until they pass, then refactor with the tests green.
 4. For an API, test at least: the caller may only reach their own data ("not found" and "not yours" give the same answer), each role gets what it should and no more, bad or unknown input is rejected, and errors don't leak internals.
 5. Never skip, delete or weaken a test to make a change pass.
+6. **Work already written when the standards came in** (a branch in progress, code that exists): the tests can't fail first. Still write the boundary tests, commit them as `test:`, and say in the PR description that the code predates the standards, so there is no failing-test commit. The pod lead accepts it for that work only; new work after adoption is test-first.
 
 **Lite:** fewer boundaries are required per entry (`.metayb/spec-format.md`); the rest are recommended.
 
@@ -56,7 +59,7 @@ The security guidance is in `.metayb/security/` (principles, one page per area, 
 - Never log or return passwords, tokens, keys or personal data.
 - Outbound HTTP has a timeout and never switches off TLS checking.
 - Front end: no tokens in `localStorage` or `sessionStorage`; show user content as text; `dangerouslySetInnerHTML` only with sanitised HTML; nothing secret in public (`NEXT_PUBLIC_`, `VITE_`) variables.
-- Never add `eslint-disable` or `@ts-ignore` to get round a security rule. The only way round one is an approved exception in `.metayb/exceptions.yml` that the developer records (you cannot edit it), cited on the line: `// eslint-disable-next-line <rule> -- EX-001 <why>`.
+- Never add `eslint-disable` or `@ts-ignore` to get round a security rule. The standards' lint ignores inline disable comments; the only way round one of its rules is an approved exception in `.metayb/exceptions.yml` that the developer records (you cannot edit it), with `rule: eslint:<rule>` and the `files:` it covers.
 
 ## 5. Secrets and protected files
 
@@ -73,19 +76,20 @@ The security guidance is in `.metayb/security/` (principles, one page per area, 
 
 ## 7. Coding standards
 
-- Aim for functions ≤ 60 lines, files ≤ 300 lines, cyclomatic complexity ≤ 10 in code you write or change. (Lint enforcement of these arrives in a later standards version, with the old code in the baseline.)
+- Functions ≤ 60 lines, files ≤ 300 lines, cyclomatic complexity ≤ 10 in code you write or change (tests, stories and config files excepted).
+- **The standards' lint** (`npm run lint:standards`, run by `verify` and on push) checks these sizes, the security rules of section 4 that a lint rule can see, no import cycles, and no test code imported by app code. It runs next to the project's own lint with its own tools in `.metayb/lint`. Old findings are recorded (section 1); only new ones fail. When a file has more findings of a rule than were recorded, all of that rule's findings in the file are shown: fix the new one.
 - Keep the project's own formatting and lint rules; they still run as before.
 
 ## 8. Git
 
-- Branch: `feature/<TICKET>-<slug>`, `fix/<TICKET>-<slug>`, `chore/<slug>`, and `spec/<TICKET>-<slug>` for spec PRs (`main`, `develop`, `release/<version>` also exist). `<TICKET>` matches `ticket_pattern` in `.metayb.yml`. Checked on push.
+- Branch: `feature/<TICKET>-<slug>` (or `feat/`), `fix/<TICKET>-<slug>`, `chore/<slug>`, and `spec/<TICKET>-<slug>` for spec PRs (`main`, `develop`, `release/<version>` also exist). `<TICKET>` matches `ticket_pattern` in `.metayb.yml`. Checked on push.
 - Commit messages follow Conventional Commits and **describe the actual work**: what changed and why. Never "fix", "update", "changes" or "wip". Checked on commit.
 - A commit with a secret or a blocked file (`.env`, keys) is refused (needs Gitleaks installed).
 - Never use `--no-verify`.
 
 ## 9. Before a PR
 
-1. `npm run verify`: the project's own type check, lint and tests where it has those scripts, plus the dependency checks (pinned versions, audit, licences, banned packages, TLS settings) and the exceptions register. Paste the summary into the PR. A `SKIP` line means the project has no script for that step yet.
+1. `npm run verify`: the project's own type check, lint and tests where it has those scripts, the standards' lint, the dependency checks (pinned versions, audit, licences, banned packages, TLS settings) and the exceptions register. Paste the summary into the PR. A `SKIP` line means the project has no script for that step yet (or only npm's placeholder test script); `WARN` means the step already failed when the standards were added; "all tests (coverage not checked)" means the project has no coverage script.
 2. `pre-pr-review`: spec drift (for the work this branch adds or changes), standards, security and VAPT checklist in one report, `reports/review/pre-pr-review.md`.
 3. `pr-description`: fills the PR template, including the spec PR link and the `test:` commit SHA.
 

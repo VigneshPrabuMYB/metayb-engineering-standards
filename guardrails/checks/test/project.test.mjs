@@ -59,4 +59,6 @@ test('ticketRegex: each project must set ticket_pattern (decided 2026-12-09)', (
     assert.match(ticketRegex(meta).error, /ticket_pattern.*\.metayb\.yml/);
   }
   assert.match(ticketRegex({ ticket_pattern: '[A-Z' }).error, /not a valid regular expression/);
+  // The example is shown quoted: pasted unquoted, a value starting with [ does not parse (v0.1.2).
+  assert.match(ticketRegex({}).error, /ticket_pattern: '\[A-Z\]\[A-Z0-9\]\+-\[0-9\]\+'/);
 });

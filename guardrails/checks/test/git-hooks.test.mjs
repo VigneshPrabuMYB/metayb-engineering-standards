@@ -24,6 +24,7 @@ const TICKET = { ticket_pattern: '[A-Z][A-Z0-9]+-[0-9]+' };
 test('branch: allowed patterns (coding-standards/git.md)', () => {
   for (const name of [
     'feature/ABC-12-notes-read-api',
+    'feat/ABC-12-notes-read-api', // the commit type's spelling, accepted too (v0.1.2)
     'fix/ABC-7-null-title',
     'spec/AB2-100-notes',
     'chore/bump-prisma',
@@ -39,6 +40,8 @@ test('branch: allowed patterns (coding-standards/git.md)', () => {
 test('branch: refuses anything else with the expected pattern in the message', () => {
   for (const name of [
     'feature/notes-read-api', // no ticket
+    'feat/notes-read-api', // no ticket either way
+    'feat/abc-12-notes',
     'feature/abc-12-notes', // ticket does not match the pattern
     'feature/ABC-12-Notes', // slug not lower case
     'feature/ABC-12-no', // slug too short
@@ -51,7 +54,7 @@ test('branch: refuses anything else with the expected pattern in the message', (
   ]) {
     const r = checkBranch(name, TICKET);
     assert.equal(r.ok, false, name);
-    assert.match(r.message, /feature\/<TICKET>-<slug>/, name);
+    assert.match(r.message, /feature\/<TICKET>-<slug> \(or feat\/\)/, name);
   }
 });
 

@@ -39,6 +39,11 @@ function splitByBaseline(check, problems, { root = process.cwd(), keyOf = same }
   };
 }
 
+/** What was recorded for one check (empty when nothing was). */
+function recordedProblems(check, { root = process.cwd() } = {}) {
+  return load(root)?.checks?.[check] ?? [];
+}
+
 /** Used only by `metayb add`: records today's problems of one check. */
 function recordBaseline(check, problems, { root = process.cwd() } = {}) {
   const current = load(root) ?? {
@@ -54,15 +59,16 @@ function recordBaseline(check, problems, { root = process.cwd() } = {}) {
 /**
  * What every check's main does with its problems: records them when `metayb add` asks
  * (METAYB_RECORD_BASELINE=1), else prints known ones as warnings and returns only the new ones.
+ * `display` may shorten the printed list (licences: one line per package family); the file is unchanged.
  */
-function applyBaseline(check, problems, { keyOf = same, log = console.warn } = {}) {
+function applyBaseline(check, problems, { keyOf = same, log = console.warn, display = (list) => list } = {}) {
   if (process.env.METAYB_RECORD_BASELINE === '1') {
     recordBaseline(check, problems);
     return Object.assign([], { recorded: problems.length });
   }
   const { fresh, known, fixed } = splitByBaseline(check, problems, { keyOf });
   if (known.length > 0)
-    log(`${check}: warning: ${known.length} problem(s) from ${BASELINE} (there before the standards; fix over time):\n  ${known.join('\n  ')}`);
+    log(`${check}: warning: ${known.length} problem(s) from ${BASELINE} (there before the standards; fix over time):\n  ${display(known).join('\n  ')}`);
   if (fixed.length > 0)
     log(`${check}: fixed since the baseline, delete these lines from ${BASELINE}:\n  ${fixed.join('\n  ')}`);
   return Object.assign(fresh, { known: known.length });
@@ -75,4 +81,4 @@ function passLine(check, result, allClear) {
   return `${check}: ${allClear}`;
 }
 
-module.exports = { BASELINE, auditKey, splitByBaseline, recordBaseline, applyBaseline, passLine };
+module.exports = { BASELINE, auditKey, splitByBaseline, recordedProblems, recordBaseline, applyBaseline, passLine };

@@ -1,5 +1,5 @@
 // metayb add: put the standards into an existing Node project (decided 2026-12-16).
-//   cd my-project && npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.1 add
+//   cd my-project && npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.2 add
 //
 // Copies the existing-project kit (templates/existing-node, assembled from the pillars): the rules as
 // .metayb/AGENTS.md, the AI commands and edit guards, the Git hooks (secrets, banned files, commit
@@ -7,7 +7,8 @@
 // own structure, formatting and lint. Its own files are never overwritten: AGENTS.md and CLAUDE.md get
 // a pointer to .metayb/AGENTS.md, and a PR template or AI-tool hook file it already has is kept
 // ("declined": sync leaves it alone too). Problems the project already has are recorded in
-// .metayb/baseline.json, so only new ones fail. It stops, writing nothing, when the project has
+// .metayb/baseline.json (and, for the standards' lint, .metayb/lint-suppressions.json and
+// .metayb/arch-known-violations.json), so only new ones fail. It stops, writing nothing, when the project has
 // Husky or Lefthook hooks, another package manager, or a script name the standards need.
 
 import { spawnSync } from 'node:child_process';
@@ -37,6 +38,9 @@ export const BASELINE_CHECKS = [
   'check-tls',
   'check-todo-tests',
 ];
+// Recorded only after npm install (v0.1.2): the project's own steps need its packages, the
+// standards' lint installs its tools in .metayb/lint.
+export const INSTALLED_BASELINE_CHECKS = ['verify', 'standards-lint'];
 const POINTER = '<!-- metayb:standards -->';
 
 const hash = (text) => createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex');
@@ -154,11 +158,12 @@ function runNpm(args, cwd, log) {
 }
 
 /** Runs one check in record mode: its problems today go into .metayb/baseline.json. */
-function recordCheck(check, root, log = console.log) {
+export function recordCheck(check, root, log = console.log) {
   const result = spawnSync(process.execPath, [join('.metayb', 'checks', `${check}.mjs`)], {
     cwd: root,
     encoding: 'utf8',
     env: { ...process.env, METAYB_RECORD_BASELINE: '1' },
+    maxBuffer: 256 * 1024 * 1024,
   });
   // A check that could not run (e.g. npm audit offline) records nothing: say so, it is not "clean".
   if (result.status === 0) log(`  ${result.stdout.trim().split('\n').pop()}`);
@@ -185,6 +190,8 @@ export function add({ project = process.cwd(), install = true, log = console.log
   }
   log('Recording what the project already has (.metayb/baseline.json):');
   for (const check of BASELINE_CHECKS) runCheck(check, project, log);
+  if (install) for (const check of INSTALLED_BASELINE_CHECKS) runCheck(check, project, log);
+  else log(`  after npm install, record the rest once: ${INSTALLED_BASELINE_CHECKS.map((c) => `METAYB_RECORD_BASELINE=1 node .metayb/checks/${c}.mjs`).join(' and ')}`);
   report(project, declined, install, log);
   return { declined };
 }
@@ -196,7 +203,11 @@ ${declined.map((p) => `  kept the project's own ${p} (not managed by the standar
 Next:
   1. ${install ? '' : 'Run npm install (it installs the Git hooks), then '}review the change with git diff and commit it on a chore/ branch,
      e.g. "chore: add the Metayb engineering standards". .metayb/baseline.json lists what was already there.
-  2. The pod lead sets ticket_pattern and tier in .metayb.yml (with a standards-group member).
-  3. Install Gitleaks 8.20 or later: commits are refused without it (secret scan).
+  2. The pod lead sets ticket_pattern and tier in .metayb.yml (with a standards-group member), in quotes,
+     e.g. ticket_pattern: '[A-Z][A-Z0-9]+-[0-9]+'.
+  3. Install Gitleaks 8.20 or later: commits are refused without it (secret scan). The hook checks new
+     changes only, so scan the whole history once: gitleaks git --redact --no-banner .
+     A secret found there must be rotated (changed where it is used) and reported to the pod lead;
+     deleting it in a new commit does not remove it from the history.
   4. Read .metayb/AGENTS.md; before a PR run npm run verify.`);
 }

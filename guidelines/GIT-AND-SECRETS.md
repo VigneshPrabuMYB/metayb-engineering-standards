@@ -48,7 +48,7 @@ commitlint enforces the format in the `commit-msg` hook (`coding-standards/git.m
 
 ## Branches
 
-`feature/<TICKET>-<slug>`, `fix/<TICKET>-<slug>`, `chore/<slug>`; for example `feature/<TICKET>-notes-read-api`. Checked in the `pre-push` hook.
+`feature/<TICKET>-<slug>` (or `feat/`), `fix/<TICKET>-<slug>`, `chore/<slug>`; for example `feature/<TICKET>-notes-read-api`. Checked in the `pre-push` hook.
 
 ## Secrets never enter Git
 

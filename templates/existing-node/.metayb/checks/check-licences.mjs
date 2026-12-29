@@ -158,6 +158,34 @@ export function licenceProblems({ lock, allowed, exceptions, readPackageJson }) 
   return problems;
 }
 
+// ---------- display: one line per package family (v0.1.2) ----------
+
+// Packages published once per platform (lightningcss-darwin-arm64, @esbuild/linux-x64, ...).
+const PLATFORM = /[-/]((?:darwin|linux|win32|freebsd|openbsd|netbsd|android|sunos|aix|wasm32)(?:-[a-z0-9_]+)*)$/;
+
+/** Shows a package and its per-platform builds as one line. The baseline keeps one line per package. */
+export function groupLicenceLines(lines) {
+  const groups = new Map();
+  for (const line of lines) {
+    const m = /^(@?[^@]+)@([^:]+): (.*)$/.exec(line);
+    const platform = m && PLATFORM.exec(m[1]);
+    const family = platform ? m[1].slice(0, platform.index) : m?.[1];
+    const key = m ? `${family}\n${m[3]}` : line;
+    if (!groups.has(key)) groups.set(key, { line, family, reason: m?.[3], base: undefined, builds: [] });
+    const group = groups.get(key);
+    if (platform) group.builds.push({ suffix: platform[1], version: m[2] });
+    else if (m) group.base = m[2];
+  }
+  return [...groups.values()].map((g) => {
+    if (g.builds.length === 0 || (g.builds.length === 1 && g.base === undefined)) return g.line;
+    const suffixes = g.builds.map((b) => b.suffix).sort().join(', ');
+    const n = g.builds.length;
+    return g.base !== undefined
+      ? `${g.family}@${g.base} and ${n} platform builds (${suffixes}): ${g.reason}`
+      : `${g.family}@${g.builds[0].version}, ${n} platform builds (${suffixes}): ${g.reason}`;
+  });
+}
+
 function main() {
   if (!existsSync('package-lock.json')) {
     console.error(
@@ -177,10 +205,12 @@ function main() {
     const file = join(path, 'package.json');
     return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined;
   };
-  const problems = applyBaseline('check-licences', licenceProblems({ lock, allowed, exceptions, readPackageJson }));
+  const problems = applyBaseline('check-licences', licenceProblems({ lock, allowed, exceptions, readPackageJson }), {
+    display: groupLicenceLines,
+  });
   if (problems.length > 0) {
     console.error(
-      `check-licences: production dependencies with licences that are not allowed:\n  ${problems.join('\n  ')}\n` +
+      `check-licences: production dependencies with licences that are not allowed:\n  ${groupLicenceLines(problems).join('\n  ')}\n` +
         'Replace the package, or record an approved exception (rule: licence:<package>, licence: <licence>) in .metayb/exceptions.yml (governance/exceptions.md).',
     );
     process.exit(1);

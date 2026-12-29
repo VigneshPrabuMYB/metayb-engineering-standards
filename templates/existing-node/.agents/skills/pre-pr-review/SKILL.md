@@ -29,7 +29,7 @@ description: Review the current branch before a PR in one pass, in four sections
 
 ## Section 2 · standards: coding and structure
 
-1. Run `lint`, `arch` and `test_unit` from `.metayb.yml` and record each result. Record whether `verify` was run (coverage in `reports/coverage/`); don't run it yourself unless the developer asks.
+1. Run `lint`, `arch` and `test_unit` from `.metayb.yml` and record each result. An existing project (`stack: existing-node`) lists only `install` and `verify` there: run `npm run lint:standards` instead and record it as `lint`, with `arch` and `test_unit` as `n/a` (`verify` runs the project's own tests). Record whether `verify` was run (coverage in `reports/coverage/` when the project has a coverage script); don't run it yourself unless the developer asks.
 2. Check every changed file:
    - **Structure:** module created by the generator, standard parts present; each concern in its folder
    - **Core use:** core imported only via `src/core/index.ts`; no re-implemented auth, config, logging, errors, db, http, validation, headers or cookies

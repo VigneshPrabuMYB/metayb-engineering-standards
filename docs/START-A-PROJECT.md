@@ -17,7 +17,7 @@ The template is **`express-react`**: an Express 5 API in `apps/api` (PostgreSQL 
 ## 2. Create the project
 
 ```
-npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.1 create orders-portal
+npx github:VigneshPrabuMYB/metayb-engineering-standards#v0.1.2 create orders-portal
 cd orders-portal
 ```
 
@@ -107,7 +107,7 @@ The loop for every piece of work, whether an API operation, a page, a background
 | 8. Scan | Developer | `npm run scan` | ZAP without and with login; High or Medium findings fail (needs Docker and about 2 GB of free memory) |
 | 9. PR | Developer + AI | `pr-description` | The PR template filled in: ticket, spec PR, `test:` commit, `verify` summary, review summary |
 
-A feature branch is `feature/<TICKET>-<slug>` (also `fix/`, `spec/`, `chore/<slug>`). `pre-push` checks the name, runs lint and the architecture rules, and runs the unit tests the branch affects; it should take under a minute.
+A feature branch is `feature/<TICKET>-<slug>` or `feat/<TICKET>-<slug>` (also `fix/`, `spec/`, `chore/<slug>`). `pre-push` checks the name, runs lint and the architecture rules, and runs the unit tests the branch affects; it should take under a minute.
 
 When the AI is asked to build something without an approved entry, it drafts the entry first and marks its tests DRAFT. The code PR can't merge before the spec PR.
 

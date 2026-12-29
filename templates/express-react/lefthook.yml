@@ -7,6 +7,7 @@
 #
 # Full tests, coverage, audit and licences run in `npm run verify` before a PR.
 # Skipping hooks (--no-verify) is not allowed (AGENTS.md rule 7); verify is the evidence.
+# Tools run with `node <their entry file>`, not npx: npx adds seconds to every commit (v0.1.2).
 
 pre-commit:
   jobs:
@@ -16,16 +17,16 @@ pre-commit:
       run: node .metayb/checks/check-staged.mjs
     - name: format
       glob: '*.{ts,js,mjs,cjs,json,md,yml,yaml}'
-      run: npx prettier --write --ignore-unknown {staged_files}
+      run: node node_modules/prettier/bin/prettier.cjs --write --ignore-unknown {staged_files}
       stage_fixed: true
     - name: lint
       glob: '*.{ts,js,mjs,cjs}'
-      run: npx eslint --max-warnings=0 --no-warn-ignored --cache --cache-location node_modules/.cache/eslint/ {staged_files}
+      run: node node_modules/eslint/bin/eslint.js --max-warnings=0 --no-warn-ignored --cache --cache-location node_modules/.cache/eslint/ {staged_files}
 
 commit-msg:
   jobs:
     - name: commit message
-      run: npx commitlint --edit {1}
+      run: node node_modules/@commitlint/cli/cli.js --edit {1}
 
 # The four checks run in parallel: the slowest (unit tests) sets the time, not the sum (R5: <= 60 s).
 pre-push:

@@ -6,13 +6,13 @@ The *why* is in `guidelines/GIT-AND-SECRETS.md`. This file fixes the formats tha
 
 | Pattern | For |
 |---|---|
-| `feature/<TICKET>-<slug>` | New behaviour |
+| `feature/<TICKET>-<slug>` or `feat/<TICKET>-<slug>` | New behaviour (`feat/` matches the commit type; both accepted from v0.1.2) |
 | `fix/<TICKET>-<slug>` | Bug fixes |
 | `chore/<slug>` | Tooling, config, dependencies, docs |
 | `spec/<TICKET>-<slug>` | Spec PRs (`APPLICATION.md` only) |
 
 - `<slug>`: lowercase kebab-case, 3–40 characters.
-- `<TICKET>`: matches `ticket_pattern` in `.metayb.yml`. **Each project must set it** (the pod lead, at creation, e.g. `[A-Z][A-Z0-9]+-[0-9]+`); until it is set, `pre-push` fails for every branch.
+- `<TICKET>`: matches `ticket_pattern` in `.metayb.yml`. **Each project must set it** (the pod lead, at creation, in quotes, e.g. `ticket_pattern: '[A-Z][A-Z0-9]+-[0-9]+'`); until it is set, `pre-push` fails for every branch.
 - Also allowed: `main`, `develop`, `release/<version>` (decided 2026-12-09).
 - Checked by the Lefthook `pre-push` hook (fast: branch name, lint, arch, unit tests).
 

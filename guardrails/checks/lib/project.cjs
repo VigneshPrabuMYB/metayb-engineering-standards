@@ -129,7 +129,7 @@ function loadMetayb(root = process.cwd()) {
 function ticketRegex(meta) {
   const source = meta && typeof meta.ticket_pattern === 'string' ? meta.ticket_pattern.trim() : '';
   if (!source || source === 'TODO') {
-    return { error: 'ticket_pattern is not set in .metayb.yml. The pod lead sets it once per project, e.g. [A-Z][A-Z0-9]+-[0-9]+.' };
+    return { error: 'ticket_pattern is not set in .metayb.yml. The pod lead sets it once per project, in quotes, e.g. ticket_pattern: \'[A-Z][A-Z0-9]+-[0-9]+\'' };
   }
   try {
     return { regex: new RegExp(`^(?:${source})$`), source };
